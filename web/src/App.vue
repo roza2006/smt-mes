@@ -1,5 +1,6 @@
 <template>
-  <el-container class="app-shell">
+  <DigitalTwin v-if="active === 'twin'" @back="active = 'dashboard'" />
+  <el-container v-else class="app-shell">
     <el-aside width="220px" class="side">
       <div class="brand">
         <div class="brand-mark">S</div>
@@ -16,6 +17,7 @@
         active-text-color="#5eead4"
         @select="active = $event"
       >
+        <el-menu-item index="twin"><span class="mi">◈</span> 3D 大屏</el-menu-item>
         <el-menu-item index="dashboard"><span class="mi">▦</span> 车间总览</el-menu-item>
         <el-menu-item index="orders"><span class="mi">▤</span> 工单执行</el-menu-item>
         <el-menu-item index="trace"><span class="mi">⌕</span> 质量追溯</el-menu-item>
@@ -53,6 +55,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import Dashboard from './components/Dashboard.vue'
+import DigitalTwin from './components/DigitalTwin.vue'
 import WorkOrders from './components/WorkOrders.vue'
 import Traceability from './components/Traceability.vue'
 import QualityFlow from './components/QualityFlow.vue'
@@ -60,7 +63,7 @@ import Quality from './components/Quality.vue'
 import Performance from './components/Performance.vue'
 import BaseData from './components/BaseData.vue'
 
-const active = ref('dashboard')
+const active = ref(new URLSearchParams(window.location.search).get('page') || 'dashboard')
 const pages = { dashboard: Dashboard, orders: WorkOrders, trace: Traceability, process: QualityFlow, quality: Quality, performance: Performance, base: BaseData }
 const currentPage = computed(() => pages[active.value] || Dashboard)
 const today = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })

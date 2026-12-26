@@ -1,5 +1,5 @@
 <template>
-  <div ref="wrap" class="scene-wrap">
+  <div ref="wrap" class="scene-wrap" :class="{ standalone }">
     <div ref="container" class="scene"></div>
 
     <div class="hud-top">
@@ -12,6 +12,8 @@
       </div>
       <div class="hud-live">
         <span class="live-dot"></span> LIVE · {{ now }}
+        <button v-if="standalone" class="hud-fullscreen" @click="$emit('back')">返回管理端</button>
+        <button class="hud-fullscreen" @click="resetView">复位</button>
         <button class="hud-fullscreen" @click="toggleFullscreen">全屏</button>
       </div>
     </div>
@@ -24,6 +26,7 @@
         class="hud-device"
         :class="{ active: selected && selected.code === m.code }"
         @click="selectMachine(m)"
+        @dblclick="focusMachine(m)"
       >
         <span class="hud-dot" :style="{ background: statusColorCss(m.status) }"></span>
         <div class="hud-device-name">{{ m.name }}</div>
@@ -68,6 +71,7 @@
       <span><i class="legend-dot" style="background:#ef4444"></i>报警</span>
       <span><i class="legend-dot" style="background:#94a3b8"></i>维修</span>
       <span class="legend-route"><i class="legend-line"></i>AGV 路线</span>
+      <span class="legend-hint">滚轮缩放 · 右键平移 · 双击聚焦</span>
     </div>
 
     <div v-if="selected" class="machine-card">
@@ -78,6 +82,7 @@
       <div class="row"><span>工单进度</span><span>{{ selected.progress || 0 }}%</span></div>
       <div class="row"><span>质量报警</span><span>{{ selected.alertCount || 0 }} 条</span></div>
       <el-progress :percentage="Number(selected.progress || 0)" :stroke-width="6" :show-text="false" style="margin-top:8px" />
+      <el-button size="small" type="primary" plain style="margin-top:8px;width:100%" @click="focusMachine(selected)">聚焦查看</el-button>
     </div>
   </div>
 </template>
@@ -98,9 +103,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 const props = defineProps({
   machines: { type: Array, default: () => [] },
   kpis: { type: Object, default: () => ({}) },
-  workOrders: { type: Array, default: () => [] }
+  workOrders: { type: Array, default: () => [] },
+  standalone: { type: Boolean, default: false }
 })
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'back'])
 
 const container = ref(null)
 const wrap = ref(null)
@@ -154,6 +160,25 @@ function toggleFullscreen() {
   }
 }
 
+function focusMachine(m) {
+  if (!controls || !m) return
+  selected.value = m
+  controls.target.set(Number(m.x || 0), 1.0, Number(m.z || 0))
+  camera.zoom = Math.max(camera.zoom, 2.4)
+  camera.updateProjectionMatrix()
+  controls.update()
+}
+
+function resetView() {
+  if (!controls || !camera) return
+  camera.position.set(26, 23, 26)
+  camera.zoom = 1
+  camera.updateProjectionMatrix()
+  controls.target.set(0, 0.4, 0)
+  controls.update()
+  selected.value = null
+}
+
 function initScene() {
   const el = container.value
   if (!el) return
@@ -163,7 +188,7 @@ function initScene() {
   scene.fog = new THREE.FogExp2(0x040915, 0.008)
 
   const aspect = el.clientWidth / el.clientHeight
-  const view = 14
+  const view = props.standalone ? 12.5 : 14
   camera = new THREE.OrthographicCamera(-view * aspect, view * aspect, view, -view, 0.1, 200)
   camera.position.set(26, 23, 26)
   camera.lookAt(0, 0.5, 0)
@@ -196,14 +221,15 @@ function initScene() {
   controls.target.set(0, 0.4, 0)
   controls.enableDamping = true
   controls.dampingFactor = 0.08
-  controls.enablePan = false
+  controls.enablePan = true
+  controls.screenSpacePanning = true
   controls.enableRotate = true
   controls.minAzimuthAngle = -Math.PI / 4
   controls.maxAzimuthAngle = Math.PI / 4
   controls.minPolarAngle = 0.62
   controls.maxPolarAngle = 1.18
-  controls.minZoom = 0.72
-  controls.maxZoom = 1.55
+  controls.minZoom = 0.55
+  controls.maxZoom = 7
   controls.update()
 
   // 后处理：Bloom 是霓虹质感的关键
@@ -211,7 +237,7 @@ function initScene() {
   composer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   composer.setSize(el.clientWidth, el.clientHeight)
   composer.addPass(new RenderPass(scene, camera))
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(el.clientWidth, el.clientHeight), 0.72, 0.55, 0.18)
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(el.clientWidth, el.clientHeight), 0.34, 0.45, 0.2)
   composer.addPass(bloomPass)
   composer.addPass(new SMAAPass(el.clientWidth, el.clientHeight))
   composer.addPass(new OutputPass())
@@ -380,7 +406,7 @@ function buildWarehouse() {
 }
 
 function buildConveyor() {
-  const z = -1.35
+  const z = 1.35
   const belt = box(27, 0.14, 1.2, 0x0f172a, 0, 0.42, z, { metalness: 0.6, roughness: 0.4 })
   scene.add(belt)
   for (const dz of [-0.66, 0.66]) {
@@ -403,17 +429,46 @@ function buildConveyor() {
     scene.add(roller)
   }
 
-  // 在制品：沿传送带循环
-  const wipGeo = new RoundedBoxGeometry(0.42, 0.14, 0.34, 2, 0.03)
-  const wipMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.3, roughness: 0.35, emissive: 0x0e7490, emissiveIntensity: 0.5 })
+  // 在制品：移动的是 PCBA 板，不是小砖块
   for (let i = 0; i < 9; i++) {
-    const b = new THREE.Mesh(wipGeo, wipMat)
-    b.position.set(-12.5 + i * 2.9, 0.58, z + 0.12)
-    b.castShadow = true
-    b.userData.offset = i * 2.9
-    scene.add(b)
-    wipBoxes.push(b)
+    const pcb = createPcb()
+    pcb.position.set(-12.5 + i * 2.9, 0.56, z + 0.12)
+    scene.add(pcb)
+    wipBoxes.push(pcb)
   }
+
+  // 工位之间的流向箭头
+  for (const x of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) {
+    const arrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.13, 0.32, 3),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+    )
+    arrow.rotation.z = -Math.PI / 2
+    arrow.position.set(x, 0.78, z)
+    scene.add(arrow)
+  }
+}
+
+function createPcb() {
+  const g = new THREE.Group()
+  const board = box(0.56, 0.028, 0.4, 0x0b3b2e, 0, 0, 0, { metalness: 0.15, roughness: 0.65, shadow: false })
+  g.add(board)
+  // 芯片
+  const chip1 = box(0.16, 0.035, 0.16, 0x111827, -0.14, 0.032, -0.06, { metalness: 0.2, roughness: 0.5, shadow: false })
+  const chip2 = box(0.12, 0.03, 0.1, 0x1f2937, 0.12, 0.03, 0.08, { metalness: 0.2, roughness: 0.5, shadow: false })
+  const chip3 = box(0.1, 0.028, 0.07, 0x1f2937, 0.15, 0.028, -0.12, { metalness: 0.2, roughness: 0.5, shadow: false })
+  g.add(chip1, chip2, chip3)
+  // 金手指 / 连接器
+  const edge = box(0.06, 0.02, 0.32, 0xd4a72c, -0.28, 0.024, 0, { metalness: 0.9, roughness: 0.25, shadow: false })
+  g.add(edge)
+  // 小灯
+  const led = new THREE.Mesh(
+    new THREE.SphereGeometry(0.018, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+  )
+  led.position.set(0.18, 0.045, -0.04)
+  g.add(led)
+  return g
 }
 
 function createRobot(x, z, color = 0x38bdf8) {
@@ -457,6 +512,259 @@ function buildRobots() {
   createRobot(11.5, 2.4, 0xf59e0b)
 }
 
+function machineKind(m) {
+  const s = `${m.name || ''} ${m.code || ''}`
+  if (s.includes('印刷')) return 'printer'
+  if (s.includes('SPI')) return 'spi'
+  if (s.includes('贴片')) return 'mounter'
+  if (s.includes('回流')) return 'reflow'
+  if (s.includes('AOI')) return 'aoi'
+  if (s.includes('功能')) return 'fct'
+  return 'generic'
+}
+
+function addBase(g, color) {
+  const base = new THREE.Mesh(
+    new RoundedBoxGeometry(2.72, 0.2, 2.0, 2, 0.06),
+    new THREE.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.3, emissive: color, emissiveIntensity: 0.35 })
+  )
+  base.position.y = 0.1
+  base.castShadow = true
+  base.receiveShadow = true
+  g.add(base)
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.52, 1.6, 40),
+    new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+  )
+  ring.rotation.x = -Math.PI / 2
+  ring.position.y = 0.03
+  g.add(ring)
+  return { base, ring }
+}
+
+function addBeacon(g, color, x, y, z) {
+  const light = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 16, 16),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.6 })
+  )
+  light.position.set(x, y, z)
+  g.add(light)
+  return light
+}
+
+function addStrip(g, y, z, width = 1.8) {
+  const strip = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.025, 0.025),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+  )
+  strip.position.set(0, y, z)
+  g.add(strip)
+  return strip
+}
+
+function addScreen(g, x, y, z, w = 0.75, h = 0.4) {
+  const screen = box(w, h, 0.055, 0x06121f, x, y, z, {
+    metalness: 0.2, roughness: 0.2, emissive: 0x0e7490, emissiveIntensity: 0.9
+  })
+  g.add(screen)
+  return screen
+}
+
+function addTransparentHood(g, w, h, d, x, y, z) {
+  const hood = new THREE.Mesh(
+    new RoundedBoxGeometry(w, h, d, 2, 0.05),
+    new THREE.MeshStandardMaterial({
+      color: 0x0e7490, transparent: true, opacity: 0.12, metalness: 0.1, roughness: 0.1, depthWrite: false
+    })
+  )
+  hood.position.set(x, y, z)
+  g.add(hood)
+}
+
+function addBranch(g) {
+  // 机台到主传送带的上/下料短接驳
+  const belt = box(1.0, 0.08, 0.72, 0x0f172a, 0, 0.38, 1.02, { metalness: 0.6, roughness: 0.4, shadow: false })
+  g.add(belt)
+  const glow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.86, 0.02, 0.025),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+  )
+  glow.position.set(0, 0.45, 0.67)
+  g.add(glow)
+  for (const dx of [-0.32, 0, 0.32]) {
+    const roller = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.66, 8),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.3 })
+    )
+    roller.rotation.z = Math.PI / 2
+    roller.position.set(dx, 0.44, 1.02)
+    g.add(roller)
+  }
+}
+
+function buildPrinterModel(g, color) {
+  // 锡膏印刷机：印刷框架 + 钢网 + 刮刀 + 透明罩
+  g.add(box(2.2, 0.72, 1.5, 0x26384d, 0, 0.62, 0, { rounded: true, radius: 0.06, metalness: 0.65, roughness: 0.32 }))
+  for (const x of [-0.9, 0.9]) {
+    for (const z of [-0.52, 0.52]) {
+      g.add(box(0.1, 0.95, 0.1, 0x64748b, x, 1.42, z, { metalness: 0.8, roughness: 0.25 }))
+    }
+  }
+  g.add(box(2.0, 0.12, 1.18, 0x3b526b, 0, 1.9, 0, { rounded: true, radius: 0.03, metalness: 0.7, roughness: 0.3 }))
+  g.add(box(1.75, 0.045, 0.95, 0x94a3b8, 0, 1.28, 0.05, { metalness: 0.95, roughness: 0.18 }))
+  g.add(box(1.5, 0.1, 0.16, 0x0f766e, 0, 1.42, 0.36, { metalness: 0.3, roughness: 0.3, emissive: 0x22d3ee, emissiveIntensity: 0.35 }))
+  g.add(box(0.38, 0.32, 0.38, 0x334155, 0.62, 1.6, 0.24, { rounded: true, radius: 0.04, metalness: 0.8, roughness: 0.25 }))
+  addScreen(g, 0, 1.05, 0.79, 0.8, 0.4)
+  addTransparentHood(g, 1.95, 0.9, 1.25, 0, 1.48, 0)
+  for (const dz of [-0.6, 0.6]) {
+    const pipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.04, 1.3, 8),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 })
+    )
+    pipe.rotation.z = Math.PI / 2
+    pipe.position.set(0, 0.52, dz)
+    g.add(pipe)
+  }
+  return 3.0
+}
+
+function buildSpiModel(g, color) {
+  // SPI 检测：检测台 + 龙门相机 + 环形光源
+  g.add(box(2.05, 0.68, 1.35, 0x1f3347, 0, 0.56, 0, { rounded: true, radius: 0.06, metalness: 0.6, roughness: 0.35 }))
+  for (const x of [-0.78, 0.78]) {
+    for (const z of [-0.46, 0.46]) {
+      g.add(box(0.1, 1.1, 0.1, 0x64748b, x, 1.45, z, { metalness: 0.8, roughness: 0.25 }))
+    }
+  }
+  g.add(box(1.85, 0.12, 1.1, 0x334155, 0, 2.02, 0, { rounded: true, radius: 0.03, metalness: 0.8, roughness: 0.28 }))
+  const camera = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.17, 0.2, 0.36, 16),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+  )
+  camera.position.set(0, 1.75, 0)
+  g.add(camera)
+  const ringLight = new THREE.Mesh(
+    new THREE.TorusGeometry(0.34, 0.035, 8, 32),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+  )
+  ringLight.rotation.x = Math.PI / 2
+  ringLight.position.set(0, 1.48, 0)
+  g.add(ringLight)
+  addScreen(g, 0.68, 1.05, 0.7, 0.6, 0.38)
+  return 2.85
+}
+
+function buildMounterModel(g, m, color) {
+  // 贴片机：机身 + 两侧料盘 + 龙门贴装头 + 三色塔灯
+  const second = String(m.code || '').endsWith('02')
+  g.add(box(2.25, 0.85, 1.5, 0x26384d, 0, 0.65, 0, { rounded: true, radius: 0.06, metalness: 0.65, roughness: 0.32 }))
+  g.add(box(2.05, 0.68, 1.3, 0x3b526b, 0, 1.45, 0, { rounded: true, radius: 0.06, metalness: 0.7, roughness: 0.3 }))
+  // 后侧供料器
+  g.add(box(2.15, 0.58, 0.34, 0x0f172a, 0, 0.98, -0.95, { metalness: 0.6, roughness: 0.35 }))
+  const reelColors = [0x0e7490, 0x334155, 0x0e7490, 0x475569, 0x0e7490, 0x334155, 0x475569]
+  for (let i = 0; i < (second ? 7 : 6); i++) {
+    const reel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.08, 14),
+      new THREE.MeshStandardMaterial({ color: reelColors[i % reelColors.length], metalness: 0.35, roughness: 0.45, emissive: reelColors[i % reelColors.length], emissiveIntensity: 0.12 })
+    )
+    reel.rotation.x = Math.PI / 2
+    reel.position.set(-0.82 + i * 0.28, 1.26, -1.0)
+    g.add(reel)
+  }
+  // 龙门
+  for (const z of [-0.38, 0.38]) {
+    g.add(box(1.95, 0.08, 0.1, 0x64748b, 0, 1.95, z, { metalness: 0.8, roughness: 0.25 }))
+  }
+  g.add(box(0.42, 0.28, 0.42, 0x334155, second ? 0.45 : -0.35, 1.88, 0, { rounded: true, radius: 0.04, metalness: 0.8, roughness: 0.25 }))
+  g.add(box(0.05, 0.32, 0.05, 0x94a3b8, second ? 0.45 : -0.35, 1.62, 0, { metalness: 0.9, roughness: 0.2 }))
+  // 塔灯
+  for (let i = 0; i < 3; i++) {
+    const lamp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.13, 10),
+      new THREE.MeshBasicMaterial({ color: i === 0 ? 0x22c55e : i === 1 ? 0xf59e0b : 0xef4444 })
+    )
+    lamp.position.set(-0.92, 2.02 + i * 0.14, 0.1)
+    g.add(lamp)
+  }
+  addScreen(g, 0.62, 1.05, 0.78, 0.6, 0.38)
+  return 3.1
+}
+
+function buildReflowModel(g, color) {
+  // 回流焊：长隧道炉 + 多温区 + 排风 + 观察窗
+  g.add(box(2.75, 1.18, 1.55, 0x26384d, 0, 1.05, 0, { rounded: true, radius: 0.07, metalness: 0.65, roughness: 0.32 }))
+  for (const x of [-0.92, -0.31, 0.31, 0.92]) {
+    g.add(box(0.06, 1.18, 1.58, 0x0f172a, x, 1.05, 0, { metalness: 0.5, roughness: 0.4 }))
+    g.add(box(0.02, 1.05, 0.02, 0x22d3ee, x + 0.04, 1.1, 0.8, { metalness: 0, roughness: 1, shadow: false, emissive: 0x22d3ee, emissiveIntensity: 0.8 }))
+  }
+  for (const x of [-0.65, 0, 0.65]) {
+    const vent = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.2, 0.35, 12),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 })
+    )
+    vent.position.set(x, 1.78, -0.1)
+    g.add(vent)
+  }
+  g.add(box(2.55, 0.32, 0.08, 0x06121f, 0, 0.7, 0.8, { metalness: 0.2, roughness: 0.3, emissive: 0xff6b35, emissiveIntensity: 0.6 }))
+  addScreen(g, 0.95, 1.0, 0.8, 0.45, 0.35)
+  addTransparentHood(g, 1.2, 0.5, 0.02, 0, 1.25, 0.805)
+  return 2.95
+}
+
+function buildAoiModel(g, color) {
+  // AOI：检测台 + 相机 + 环形光 + 透明防护罩
+  g.add(box(1.9, 0.72, 1.3, 0x1f3347, 0, 0.58, 0, { rounded: true, radius: 0.06, metalness: 0.6, roughness: 0.35 }))
+  for (const x of [-0.7, 0.7]) {
+    for (const z of [-0.44, 0.44]) {
+      g.add(box(0.09, 1.05, 0.09, 0x64748b, x, 1.4, z, { metalness: 0.8, roughness: 0.25 }))
+    }
+  }
+  g.add(box(1.65, 0.1, 1.02, 0x334155, 0, 1.95, 0, { rounded: true, radius: 0.03, metalness: 0.8, roughness: 0.28 }))
+  const camera = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.16, 0.32, 14),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+  )
+  camera.position.set(0, 1.72, 0)
+  g.add(camera)
+  const ringLight = new THREE.Mesh(
+    new THREE.TorusGeometry(0.28, 0.03, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+  )
+  ringLight.rotation.x = Math.PI / 2
+  ringLight.position.set(0, 1.48, 0)
+  g.add(ringLight)
+  addTransparentHood(g, 1.75, 0.78, 1.14, 0, 1.42, 0)
+  addScreen(g, -0.72, 1.05, 0.68, 0.55, 0.36)
+  return 2.75
+}
+
+function buildFctModel(g, color) {
+  // 功能测试：测试台 + 双屏 + 治具 + 探针
+  g.add(box(2.0, 0.78, 1.35, 0x1f3347, 0, 0.58, 0, { rounded: true, radius: 0.06, metalness: 0.6, roughness: 0.35 }))
+  for (const x of [-0.45, 0.45]) {
+    g.add(box(0.7, 0.42, 0.06, 0x06121f, x, 1.25, 0.25, { metalness: 0.2, roughness: 0.2, emissive: 0x0e7490, emissiveIntensity: 0.9 }))
+    g.add(box(0.62, 0.34, 0.02, 0x0b2a44, x, 1.25, 0.29, { metalness: 0.1, roughness: 0.2 }))
+  }
+  g.add(box(0.7, 0.16, 0.48, 0x0f766e, 0.55, 0.95, -0.15, { rounded: true, radius: 0.03, metalness: 0.4, roughness: 0.3 }))
+  for (const x of [0.35, 0.55, 0.75]) {
+    const probe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.32, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 })
+    )
+    probe.position.set(x, 1.16, -0.15)
+    g.add(probe)
+  }
+  addScreen(g, -0.78, 1.0, 0.68, 0.45, 0.34)
+  return 2.55
+}
+
+function buildGenericModel(g, color) {
+  g.add(box(2.15, 1.2, 1.5, 0x26384d, 0, 0.8, 0, { rounded: true, radius: 0.06, metalness: 0.65, roughness: 0.32 }))
+  g.add(box(1.55, 0.35, 1.0, 0x3b526b, 0, 1.65, 0, { rounded: true, radius: 0.05, metalness: 0.7, roughness: 0.3 }))
+  addScreen(g, 0, 1.15, 0.79, 0.8, 0.4)
+  return 2.8
+}
+
 function buildMachines() {
   for (const old of machineGroups) scene.remove(old)
   machineGroups = []
@@ -468,102 +776,45 @@ function buildMachines() {
     g.userData.machine = m
 
     const statusColor = statusColorMap[m.status] || 0x64748b
+    const { base, ring } = addBase(g, statusColor)
 
-    // 底座发光边
-    const base = new THREE.Mesh(
-      new RoundedBoxGeometry(2.65, 0.2, 2.0, 2, 0.06),
-      new THREE.MeshStandardMaterial({ color: statusColor, metalness: 0.6, roughness: 0.3, emissive: statusColor, emissiveIntensity: 0.35 })
-    )
-    base.position.y = 0.1
-    base.castShadow = true
-    base.receiveShadow = true
-    g.add(base)
+    const kind = machineKind(m)
+    let labelY
+    if (kind === 'printer') labelY = buildPrinterModel(g, statusColor)
+    else if (kind === 'spi') labelY = buildSpiModel(g, statusColor)
+    else if (kind === 'mounter') labelY = buildMounterModel(g, m, statusColor)
+    else if (kind === 'reflow') labelY = buildReflowModel(g, statusColor)
+    else if (kind === 'aoi') labelY = buildAoiModel(g, statusColor)
+    else if (kind === 'fct') labelY = buildFctModel(g, statusColor)
+    else labelY = buildGenericModel(g, statusColor)
 
-    // 机身
-    const body = new THREE.Mesh(
-      new RoundedBoxGeometry(2.15, 1.35, 1.55, 2, 0.07),
-      new THREE.MeshStandardMaterial({ color: 0x26384d, metalness: 0.65, roughness: 0.35 })
-    )
-    body.position.y = 0.9
-    body.castShadow = true
-    body.receiveShadow = true
-    g.add(body)
-
-    // 顶部机构
-    const top = new THREE.Mesh(
-      new RoundedBoxGeometry(1.55, 0.38, 1.1, 2, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0x3b526b, metalness: 0.7, roughness: 0.3 })
-    )
-    top.position.y = 1.78
-    top.castShadow = true
-    g.add(top)
-
-    // 控制面板
-    const screen = box(0.92, 0.45, 0.06, 0x06121f, 0, 1.16, 0.8, { metalness: 0.2, roughness: 0.2, emissive: 0x0e7490, emissiveIntensity: 0.9 })
-    g.add(screen)
-
-    // 状态灯
-    const light = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12, 16, 16),
-      new THREE.MeshStandardMaterial({ color: statusColor, emissive: statusColor, emissiveIntensity: 1.6 })
-    )
-    light.position.set(0.78, 2.08, 0.25)
-    g.add(light)
-
-    // 料斗 / 顶部机构
-    const hopper = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.38, 0.62, 20),
-      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 })
-    )
-    hopper.position.set(-0.48, 2.17, 0)
-    hopper.castShadow = true
-    g.add(hopper)
-
-    // 侧面管线
-    for (const dz of [-0.5, 0.5]) {
-      const pipe = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, 1.5, 8),
-        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.9, roughness: 0.2 })
-      )
-      pipe.rotation.z = Math.PI / 2
-      pipe.position.set(0.9, 0.5, dz)
-      g.add(pipe)
-    }
+    addBranch(g)
+    const stripY = kind === 'printer' ? 2.02
+      : kind === 'spi' ? 2.14
+      : kind === 'mounter' ? 2.18
+      : kind === 'reflow' ? 1.74
+      : kind === 'aoi' ? 2.06
+      : kind === 'fct' ? 1.56 : 1.9
+    const light = addBeacon(g, statusColor, 0.88, stripY + 0.14, 0.2)
+    const strip = addStrip(g, stripY, 0.82, 1.9)
 
     // 机台前二维码牌
-    const qr = box(0.36, 0.36, 0.04, 0xe2e8f0, -0.72, 0.42, 0.83, { metalness: 0.1, roughness: 0.3 })
+    const qr = box(0.34, 0.34, 0.04, 0xe2e8f0, -0.82, 0.42, 0.83, { metalness: 0.1, roughness: 0.3 })
     g.add(qr)
-
-    // 设备顶部发光条
-    const strip = new THREE.Mesh(
-      new THREE.BoxGeometry(1.8, 0.03, 0.03),
-      new THREE.MeshBasicMaterial({ color: 0x22d3ee })
-    )
-    strip.position.set(0, 2.02, 0.82)
-    g.add(strip)
-
-    // 扩展底座：带状态色的安全框
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.5, 1.58, 40),
-      new THREE.MeshBasicMaterial({ color: statusColor, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
-    )
-    ring.rotation.x = -Math.PI / 2
-    ring.position.y = 0.03
-    g.add(ring)
 
     const div = document.createElement('div')
     div.className = 'equip-label'
     div.innerHTML = labelHtml(m)
     const label = new CSS2DObject(div)
-    label.position.set(0, 3.02 + (index % 2) * 0.28, 0)
+    label.position.set(0, labelY + (index % 2) * 0.22, 0)
     g.add(label)
 
-    g.userData.body = body
     g.userData.base = base
     g.userData.light = light
     g.userData.strip = strip
     g.userData.ring = ring
     g.userData.labelEl = div
+    g.userData.kind = kind
     scene.add(g)
     machineGroups.push(g)
   })
@@ -665,7 +916,7 @@ function onResize() {
   const w = el.clientWidth
   const h = el.clientHeight
   const aspect = w / h
-  const view = 14
+  const view = props.standalone ? 12.5 : 14
   camera.left = -view * aspect
   camera.right = view * aspect
   camera.top = view
@@ -756,6 +1007,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .scene-wrap { height: 640px; }
+.scene-wrap.standalone { height: 100vh; }
 .hud-top {
   position: absolute; left: 18px; right: 18px; top: 14px;
   display: flex; justify-content: space-between; align-items: flex-start;
@@ -825,6 +1077,7 @@ onBeforeUnmount(() => {
 .hud-wo-sub { color: #94a3b8; font-size: 10px; }
 .scene-legend { z-index: 6; }
 .legend-route { margin-left: 4px; }
+.legend-hint { color: #64748b; margin-left: 8px; }
 .legend-line { display: inline-block; width: 18px; height: 2px; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; margin-right: 5px; vertical-align: middle; }
 .machine-card { z-index: 8; top: auto; bottom: 52px; left: 50%; right: auto; transform: translateX(-50%); width: 270px; }
 @media (max-width: 1100px) {

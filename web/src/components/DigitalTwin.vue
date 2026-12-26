@@ -1,0 +1,42 @@
+<template>
+  <div class="twin-page">
+    <SmtLine3D
+      :machines="equipment"
+      :kpis="kpis"
+      :work-orders="workOrders"
+      standalone
+      @back="$emit('back')"
+    />
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { getDashboard } from '../api'
+import SmtLine3D from './SmtLine3D.vue'
+
+defineEmits(['back'])
+
+const overview = ref({})
+const kpis = computed(() => overview.value.kpis || {})
+const equipment = computed(() => overview.value.equipment || [])
+const workOrders = computed(() => overview.value.workOrders || [])
+
+onMounted(async () => {
+  const { data } = await getDashboard()
+  overview.value = data
+})
+</script>
+
+<style scoped>
+.twin-page {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #040915;
+}
+.twin-page :deep(.scene-wrap) {
+  height: 100vh !important;
+  border-radius: 0;
+}
+</style>
