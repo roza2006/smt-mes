@@ -16,7 +16,7 @@
 - 质量管理：检验记录、缺陷、返修、复检、放行；
 - 工人绩效：产量、FPY、返修数、工时；
 - 质量分析：缺陷帕累托、工单 FPY、检验合格率、回流焊峰值温度趋势；
-- 3D 车间总览：7 台 SMT 设备状态、工单进度、报警灯、点击查看机台信息；
+- 3D 车间总览：等轴测视角 + Bloom 霓虹 + 原料仓/成品仓货架 + 传送带 + AGV + 机械臂 + 粒子 + HUD 面板；7 台 SMT 设备状态、工单进度、报警灯、点击查看机台信息；
 - 微信小程序现场端：扫码/输入板码追溯、缺陷上报（支持拍照上传）、返修/复检、上料核对、首件检验、工单查看、个人绩效；
 - 模拟数据：Python 脚本生成 20 块板、9 条缺陷、返修记录、追溯事件、绩效和工艺参数。
 
@@ -37,7 +37,7 @@ Web 管理端（Vue3 + Element Plus + ECharts + Three.js）
 - Web：Vue 3 + Vite + Element Plus + ECharts + Three.js；
 - 小程序：原生微信小程序，直接微信开发者工具打开；
 - 数据：`scripts/gen_data.py` 生成 `backend/src/main/resources/data.sql`；
-- 3D：Three.js 程序化低模，不依赖外部模型文件，不需要 Blender 也能跑。
+- 3D：Three.js 程序化低模 + EffectComposer/UnrealBloom + 环境反射，不依赖外部模型文件，不需要 Blender 也能跑。
 
 ## 3. 目录结构
 
@@ -184,7 +184,7 @@ npm.cmd run dev
 
 ## 9. 技术说明
 
-- 当前项目没有使用外部 3D 模型文件，3D 场景由 Three.js 程序化生成，所以不打开 Blender 也能演示；
+- 当前项目没有使用外部 3D 模型文件，3D 场景由 Three.js 程序化生成，所以不打开 Blender 也能演示；已加等轴测相机、Bloom 后处理、仓库货架、AGV、机械臂、粒子与 HUD；
 - 如果后续用 Blender 做注塑/贴片机 GLB，可以替换 `SmtLine3D.vue` 里的 `buildMachines`；
 - 后端启动端口 8090，是因为本机 8080 已被其他程序占用；Web Vite 代理已指向 8090；
 - Maven 用项目内 ASCII 路径 `E:\iot-project\tools\maven`（指向你 E 盘安装的 Maven），避免中文路径在 cmd 下乱码。

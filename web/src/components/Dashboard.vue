@@ -23,17 +23,17 @@
       </div>
     </div>
 
-    <div class="dash-grid">
-      <el-card>
-        <template #header>
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span>车间数字孪生总览 <span class="muted" style="font-weight:400">· 点击机台查看状态</span></span>
-            <el-tag size="small" effect="plain">SMT-1 线</el-tag>
-          </div>
-        </template>
-        <SmtLine3D :machines="equipment" />
-      </el-card>
+    <el-card style="margin-bottom:14px">
+      <template #header>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span>车间数字孪生总览 <span class="muted" style="font-weight:400">· 点击设备或左侧列表查看</span></span>
+          <el-tag size="small" effect="plain">SMT-1 线</el-tag>
+        </div>
+      </template>
+      <SmtLine3D :machines="equipment" :kpis="kpis" :work-orders="workOrders" />
+    </el-card>
 
+    <div class="dash-row">
       <el-card>
         <template #header>实时质量报警</template>
         <div class="alert-list">
@@ -45,12 +45,10 @@
           <el-empty v-if="alerts.length === 0" description="暂无报警" :image-size="60" />
         </div>
       </el-card>
-    </div>
 
-    <div class="dash-row">
       <el-card>
         <template #header>工单执行进度</template>
-        <el-table :data="workOrders" size="small" max-height="300">
+        <el-table :data="workOrders" size="small" max-height="330">
           <el-table-column prop="orderNo" label="工单号" min-width="150" />
           <el-table-column prop="productName" label="产品" min-width="150" />
           <el-table-column label="进度" min-width="150">
@@ -67,22 +65,23 @@
           </el-table-column>
         </el-table>
       </el-card>
-
-      <el-card>
-        <template #header>质量异常明细</template>
-        <el-table :data="defects.slice(0, 8)" size="small" max-height="300">
-          <el-table-column prop="boardSn" label="板码" min-width="150" />
-          <el-table-column prop="defectType" label="缺陷" width="80" />
-          <el-table-column prop="severity" label="等级" width="70" />
-          <el-table-column prop="position" label="位置" width="70" />
-          <el-table-column label="状态" width="80">
-            <template #default="{ row }">
-              <el-tag size="small" :type="defectType(row.status)">{{ row.status }}</el-tag>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
     </div>
+
+    <el-card style="margin-top:14px">
+      <template #header>质量异常明细</template>
+      <el-table :data="defects.slice(0, 8)" size="small">
+        <el-table-column prop="boardSn" label="板码" min-width="160" />
+        <el-table-column prop="defectType" label="缺陷" width="80" />
+        <el-table-column prop="severity" label="等级" width="70" />
+        <el-table-column prop="position" label="位置" width="70" />
+        <el-table-column prop="description" label="描述" min-width="260" />
+        <el-table-column label="状态" width="80">
+          <template #default="{ row }">
+            <el-tag size="small" :type="defectType(row.status)">{{ row.status }}</el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
   </div>
 </template>
 
