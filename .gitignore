@@ -15,3 +15,6 @@ mysql/mysqld.pid
 
 # uploaded photos
 backend/uploads/
+
+# WeChat local private config
+miniprogram/project.private.config.json
