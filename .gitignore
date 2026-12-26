@@ -1,0 +1,17 @@
+# dependencies / build output
+web/node_modules/
+web/dist/
+backend/target/
+
+# logs / runtime
+**/logs/
+*.log
+*.pid
+
+# local mysql data (each developer uses their own MySQL)
+mysql/data/
+mysql/logs/
+mysql/mysqld.pid
+
+# uploaded photos
+backend/uploads/

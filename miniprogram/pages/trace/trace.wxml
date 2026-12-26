@@ -1,0 +1,67 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">扫码 / 输入板码</view>
+    <view class="btn-primary" bindtap="scanTrace">扫一扫</view>
+    <input class="input" placeholder="板码，如 SN-20261226-0003" value="{{inputSn}}" bindinput="onInput" />
+    <view class="btn-outline" bindtap="submitInput">查询追溯</view>
+  </view>
+
+  <view class="card" wx:if="{{loading}}">
+    <view class="muted">正在查询...</view>
+  </view>
+
+  <view class="card" wx:if="{{result && !result.found}}">
+    <view class="muted">{{result.message || '未找到该板码'}}</view>
+  </view>
+
+  <block wx:if="{{result && result.found}}">
+    <view class="card">
+      <view class="row">
+        <text style="font-weight:700">{{result.board.boardSn}}</text>
+        <text class="tag {{result.board.status === '良品' ? 'tag-green' : result.board.status === '返修中' ? 'tag-yellow' : 'tag-red'}}">{{result.board.status}}</text>
+      </view>
+      <view class="muted" style="margin-top:8rpx">{{result.board.productName}}</view>
+      <view class="muted" style="margin-top:8rpx">FPY {{result.board.fpy}}% · 工单 ID {{result.board.workOrderId}}</view>
+      <view class="btn-primary" bindtap="goDefect" style="margin-top:20rpx">为这块板上报缺陷</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">物料 / 料盘批次</view>
+      <view class="row" wx:for="{{result.materials}}" wx:key="id">
+        <text>{{item.position}} · {{item.materialName}}</text>
+        <text class="muted">{{item.batchNo}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">追溯时间线</view>
+      <view wx:for="{{result.events}}" wx:key="id" style="padding:12rpx 0;border-bottom:1rpx solid #f1f5f9">
+        <view class="row">
+          <text style="font-weight:700">{{item.eventName}}</text>
+          <text class="tag {{item.result === '合格' ? 'tag-green' : item.result === '不合格' ? 'tag-red' : 'tag-yellow'}}">{{item.result}}</text>
+        </view>
+        <view class="muted" style="margin-top:6rpx">{{item.eventTime}} · {{item.equipmentCode}} · {{item.operator}}</view>
+        <view class="muted" style="margin-top:4rpx">{{item.parameter}}</view>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{result.inspections.length}}">
+      <view class="card-title">检验记录</view>
+      <view class="row" wx:for="{{result.inspections}}" wx:key="id">
+        <text>{{item.inspectionType}} · {{item.inspector}}</text>
+        <text class="tag {{item.result === '合格' ? 'tag-green' : 'tag-red'}}">{{item.result}}</text>
+      </view>
+    </view>
+
+    <view class="card" wx:if="{{result.defects.length}}">
+      <view class="card-title">缺陷 / 返修</view>
+      <view wx:for="{{result.defects}}" wx:key="id" style="padding:10rpx 0;border-bottom:1rpx solid #f1f5f9">
+        <view class="row">
+          <text>{{item.defectType}} · {{item.position}}</text>
+          <text class="tag {{item.status === '已关闭' ? 'tag-green' : item.status === '待处理' ? 'tag-red' : 'tag-yellow'}}">{{item.status}}</text>
+        </view>
+        <view class="muted">{{item.description}}</view>
+      </view>
+    </view>
+  </block>
+</view>

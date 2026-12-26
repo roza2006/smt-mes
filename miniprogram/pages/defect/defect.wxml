@@ -1,0 +1,32 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">缺陷上报</view>
+    <view class="muted">板码</view>
+    <input class="input" placeholder="SN-20261226-0003" value="{{boardSn}}" bindinput="onBoardInput" />
+
+    <view class="muted" style="margin-top:20rpx">缺陷类型</view>
+    <picker mode="selector" range="{{defectTypes}}" value="{{defectIndex}}" bindchange="onTypeChange">
+      <view class="input">{{defectTypes[defectIndex]}}</view>
+    </picker>
+
+    <view class="muted" style="margin-top:20rpx">严重等级</view>
+    <picker mode="selector" range="{{severities}}" value="{{severityIndex}}" bindchange="onSeverityChange">
+      <view class="input">{{severities[severityIndex]}}</view>
+    </picker>
+
+    <view class="muted" style="margin-top:20rpx">位号 / 位置</view>
+    <input class="input" placeholder="如 R1、C1、U1" value="{{position}}" bindinput="onPositionInput" />
+
+    <view class="muted" style="margin-top:20rpx">描述</view>
+    <textarea class="input" style="height:160rpx" placeholder="描述缺陷现象、可能原因" value="{{description}}" bindinput="onDescriptionInput"></textarea>
+
+    <view class="muted" style="margin-top:20rpx">上报人</view>
+    <input class="input" placeholder="姓名/工号" value="{{reporter}}" bindinput="onReporterInput" />
+
+    <view class="muted" style="margin-top:20rpx">现场照片（可选）</view>
+    <view class="btn-outline" bindtap="choosePhoto">拍照 / 选图</view>
+    <image wx:if="{{photoPreview}}" src="{{photoPreview}}" mode="aspectFill" style="width:240rpx;height:240rpx;border-radius:12rpx;margin-top:16rpx"></image>
+
+    <view class="btn-primary" bindtap="submit" style="{{submitting ? 'opacity:0.6' : ''}}">{{submitting ? '提交中...' : '提交缺陷'}}</view>
+  </view>
+</view>

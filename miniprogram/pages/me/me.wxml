@@ -1,0 +1,30 @@
+<view class="container">
+  <view class="hero">
+    <view class="hero-title">我的绩效</view>
+    <view class="hero-sub">产量、一次通过率、返修数、工时\n数据来自 MES 报工与检验记录</view>
+  </view>
+
+  <view class="card">
+    <view class="row">
+      <text class="muted">总产量</text>
+      <text style="font-size:34rpx;font-weight:700">{{totalOutput}} pcs</text>
+    </view>
+    <view class="row">
+      <text class="muted">平均 FPY</text>
+      <text style="font-size:34rpx;font-weight:700">{{avgFpy}}%</text>
+    </view>
+  </view>
+
+  <view class="card" wx:for="{{rows}}" wx:key="id">
+    <view class="row">
+      <text style="font-weight:700">{{item.workerName}} · {{item.workerNo}}</text>
+      <text class="tag">{{item.shift}}</text>
+    </view>
+    <view class="muted" style="margin-top:8rpx">{{item.workDate}}</view>
+    <view class="row" style="margin-top:8rpx">
+      <text class="muted">产量 {{item.outputQty}}</text>
+      <text class="muted">FPY {{item.fpy}}%</text>
+      <text class="muted">返修 {{item.reworkQty}}</text>
+    </view>
+  </view>
+</view>

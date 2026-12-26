@@ -1,0 +1,45 @@
+<view class="container">
+  <view class="hero">
+    <view class="hero-title">SMT 现场执行端</view>
+    <view class="hero-sub">扫码追溯 · 缺陷上报 · 工单查看\n扫码或输入板码，查看这块 PCBA 的全链路生产履历</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">扫码追溯</view>
+    <view class="btn-primary" bindtap="scanTrace">扫一扫 / 输入板码追溯</view>
+    <input class="input" placeholder="扫码失败时可手动输入板码，如 SN-20261226-0003" value="{{inputSn}}" bindinput="onInput" />
+    <view class="btn-outline" bindtap="submitInput">按板码追溯</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">现场作业</view>
+    <view class="btn-primary" bindtap="goDefect">缺陷上报（拍照/填缺陷）</view>
+    <view class="btn-outline" bindtap="goRework">返修 / 复检</view>
+    <view class="btn-outline" bindtap="goOrders">查看工单执行</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">当前任务</view>
+    <view class="row">
+      <text class="muted">生产中/已排产工单</text>
+      <text class="tag tag-green">{{workOrders.length}} 个</text>
+    </view>
+    <view class="row">
+      <text class="muted">待处理质量异常</text>
+      <text class="tag tag-red">{{pendingDefects.length}} 条</text>
+    </view>
+  </view>
+
+  <view class="card" wx:for="{{workOrders}}" wx:key="id">
+    <view class="row">
+      <text style="font-weight:700">{{item.orderNo}}</text>
+      <text class="tag tag-green">{{item.status}}</text>
+    </view>
+    <view class="muted" style="margin-top:8rpx">{{item.productName}}</view>
+    <view class="muted" style="margin-top:8rpx">当前工序：{{item.currentStep}} · {{item.doneQty}}/{{item.planQty}} · FPY {{item.fpy}}%</view>
+  </view>
+
+  <view class="card" wx:if="{{loading}}">
+    <view class="muted">正在加载...</view>
+  </view>
+</view>

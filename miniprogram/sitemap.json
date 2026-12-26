@@ -1,0 +1,9 @@
+{
+  "desc": "SMT MES 现场端",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}
