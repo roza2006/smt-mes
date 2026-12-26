@@ -5,6 +5,7 @@
     "pages/trace/trace",
     "pages/defect/defect",
     "pages/rework/rework",
+    "pages/process/process",
     "pages/me/me"
   ],
   "window": {

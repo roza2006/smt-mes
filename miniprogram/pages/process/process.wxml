@@ -1,0 +1,41 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">工单</view>
+    <picker mode="selector" range="{{orders}}" range-key="orderNo" value="{{orderIndex}}" bindchange="onOrderChange">
+      <view class="input">{{orders[orderIndex].orderNo}} · {{orders[orderIndex].productName}}</view>
+    </picker>
+  </view>
+
+  <view class="card">
+    <view class="card-title">上料防错</view>
+    <view class="muted">设备 / Slot / 应配料盘</view>
+    <picker mode="selector" range="{{bomItems}}" range-key="slotNo" value="{{bomIndex}}" bindchange="onBomChange">
+      <view class="input">{{bomItems[bomIndex].equipmentCode}} · {{bomItems[bomIndex].slotNo}} · 应配 {{bomItems[bomIndex].expectedBatchNo}}</view>
+    </picker>
+    <view class="muted" style="margin-top:18rpx">实际料盘批次</view>
+    <input class="input" value="{{actualBatch}}" bindinput="onActualBatchInput" />
+    <view class="muted" style="margin-top:18rpx">操作员</view>
+    <input class="input" value="{{operator}}" bindinput="onOperatorInput" />
+    <view class="btn-primary" bindtap="checkMaterial">核对料盘</view>
+    <view wx:if="{{materialResult}}" class="card" style="margin-top:18rpx;background:{{materialResult.passed ? '#ecfdf5' : '#fef2f2'}}">
+      <view style="font-weight:700;color:{{materialResult.passed ? '#166534' : '#991b1b'}}">{{materialResult.message}}</view>
+      <view class="muted" style="margin-top:8rpx">应配：{{materialResult.expectedBatch}} · 实际：{{materialResult.actualBatch}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">首件检验</view>
+    <view class="muted">首件板码</view>
+    <input class="input" value="{{boardSn}}" bindinput="onBoardInput" />
+    <view class="muted" style="margin-top:18rpx">检验设备</view>
+    <input class="input" value="{{firstEquipment}}" bindinput="onFirstEquipmentInput" />
+    <view class="muted" style="margin-top:18rpx">检验结果</view>
+    <picker mode="selector" range="{{firstResults}}" value="{{firstResultIndex}}" bindchange="onFirstResultChange">
+      <view class="input">{{firstResults[firstResultIndex]}}</view>
+    </picker>
+    <view class="muted" style="margin-top:18rpx">检验员</view>
+    <input class="input" value="{{inspector}}" bindinput="onInspectorInput" />
+    <view class="btn-primary" bindtap="submitFirst">提交首件检验</view>
+    <view wx:if="{{firstMessage}}" class="muted" style="margin-top:14rpx">{{firstMessage}}</view>
+  </view>
+</view>

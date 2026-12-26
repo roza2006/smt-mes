@@ -1,0 +1,101 @@
+package com.smtmes.controller;
+
+import com.smtmes.mapper.MesMapper;
+import com.smtmes.util.CamelCase;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api")
+public class ProcessController {
+    private final MesMapper mapper;
+
+    public ProcessController(MesMapper mapper) {
+        this.mapper = mapper;
+    }
+
+    @GetMapping("/bom/{workOrderId}")
+    public List<Map<String, Object>> bom(@PathVariable Long workOrderId) {
+        return CamelCase.list(mapper.bomItems(workOrderId));
+    }
+
+    @GetMapping("/material-checks")
+    public List<Map<String, Object>> materialChecks(@RequestParam(required = false) Long workOrderId) {
+        return CamelCase.list(mapper.materialSetups());
+    }
+
+    @PostMapping("/material-checks")
+    public Map<String, Object> checkMaterial(@RequestBody Map<String, Object> body) {
+        Long workOrderId = Long.valueOf(text(body.get("workOrderId")));
+        String equipmentCode = text(body.get("equipmentCode"));
+        String slotNo = text(body.get("slotNo"));
+        String batchNo = text(body.get("batchNo"));
+        String operator = text(body.get("operator"));
+        Map<String, Object> out = new LinkedHashMap<>();
+        Map<String, Object> expected = mapper.bomItem(workOrderId, equipmentCode, slotNo);
+        if (expected == null) {
+            out.put("success", false);
+            out.put("passed", false);
+            out.put("message", "该工单/设备/Slot 没有上料标准，请检查 BOM 或 Slot");
+            return out;
+        }
+        String expectedBatch = String.valueOf(expected.get("expected_batch_no"));
+        boolean passed = expectedBatch.equals(batchNo);
+        mapper.insertMaterialSetup(workOrderId, equipmentCode, slotNo, batchNo,
+                String.valueOf(expected.get("material_name")), passed ? "通过" : "不通过",
+                operator.isEmpty() ? "现场员工" : operator);
+        out.put("success", true);
+        out.put("passed", passed);
+        out.put("expectedBatch", expectedBatch);
+        out.put("actualBatch", batchNo);
+        out.put("materialName", expected.get("material_name"));
+        out.put("message", passed ? "上料核对通过" : "上料核对不通过：料盘批次与 BOM 不一致，已记录异常");
+        return out;
+    }
+
+    @GetMapping("/first-articles")
+    public List<Map<String, Object>> firstArticles(@RequestParam Long workOrderId) {
+        return CamelCase.list(mapper.firstArticles(workOrderId));
+    }
+
+    @PostMapping("/first-articles")
+    public Map<String, Object> firstArticle(@RequestBody Map<String, Object> body) {
+        Long workOrderId = Long.valueOf(text(body.get("workOrderId")));
+        String boardSn = text(body.get("boardSn"));
+        String equipmentCode = text(body.get("equipmentCode"));
+        String result = text(body.get("result"));
+        String inspector = text(body.get("inspector"));
+        String remark = text(body.get("remark"));
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (boardSn.isEmpty() || !("合格".equals(result) || "不合格".equals(result))) {
+            out.put("success", false);
+            out.put("message", "板码不能为空，结果只能是合格/不合格");
+            return out;
+        }
+        mapper.insertFirstArticle(workOrderId, boardSn, equipmentCode, result,
+                inspector.isEmpty() ? "质检员" : inspector, remark);
+        mapper.insertFirstArticleInspection(boardSn, workOrderId, result,
+                "不合格".equals(result) ? "首件不合格" : null,
+                remark, inspector.isEmpty() ? "质检员" : inspector);
+        mapper.insertTrace(boardSn, "FIRST_ARTICLE", "首件检验", workOrderId, equipmentCode,
+                inspector.isEmpty() ? "质检员" : inspector, "", remark, result);
+        mapper.updateWorkOrderStatus(workOrderId, "合格".equals(result) ? "生产中" : "首件不合格");
+        out.put("success", true);
+        out.put("passed", "合格".equals(result));
+        out.put("message", "合格".equals(result) ? "首件通过，工单进入生产" : "首件不合格，工单已锁定");
+        return out;
+    }
+
+    private static String text(Object o) {
+        return o == null ? "" : String.valueOf(o).trim();
+    }
+}

@@ -19,6 +19,7 @@
         <el-menu-item index="dashboard"><span class="mi">▦</span> 车间总览</el-menu-item>
         <el-menu-item index="orders"><span class="mi">▤</span> 工单执行</el-menu-item>
         <el-menu-item index="trace"><span class="mi">⌕</span> 质量追溯</el-menu-item>
+        <el-menu-item index="process"><span class="mi">⚙</span> 防错执行</el-menu-item>
         <el-menu-item index="quality"><span class="mi">◔</span> 质量分析</el-menu-item>
         <el-menu-item index="performance"><span class="mi">◫</span> 工人绩效</el-menu-item>
         <el-menu-item index="base"><span class="mi">▣</span> 基础数据</el-menu-item>
@@ -54,12 +55,13 @@ import { computed, ref } from 'vue'
 import Dashboard from './components/Dashboard.vue'
 import WorkOrders from './components/WorkOrders.vue'
 import Traceability from './components/Traceability.vue'
+import QualityFlow from './components/QualityFlow.vue'
 import Quality from './components/Quality.vue'
 import Performance from './components/Performance.vue'
 import BaseData from './components/BaseData.vue'
 
 const active = ref('dashboard')
-const pages = { dashboard: Dashboard, orders: WorkOrders, trace: Traceability, quality: Quality, performance: Performance, base: BaseData }
+const pages = { dashboard: Dashboard, orders: WorkOrders, trace: Traceability, process: QualityFlow, quality: Quality, performance: Performance, base: BaseData }
 const currentPage = computed(() => pages[active.value] || Dashboard)
 const today = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
 </script>

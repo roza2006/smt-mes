@@ -68,6 +68,30 @@ for wo, steps_def in [
         steps.append([wo, code, name, eq, status, progress])
 insert("work_order_step", ["work_order_id", "step_code", "step_name", "equipment_code", "status", "progress"], steps)
 
+# BOM / 上料防错标准
+insert(
+    "bom_item",
+    ["work_order_id", "equipment_code", "slot_no", "expected_batch_no", "material_name", "expected_material_code"],
+    [
+        [1, "EQ-PRINT-01", "P1", "SP-20261220-A", "锡膏 SAC305", "SOLDER-PASTE"],
+        [1, "EQ-PRINT-01", "S1", "ST-2026-05", "钢网 ST-2026-05", "STENCIL"],
+        [1, "EQ-MOUNT-01", "F1", "RL-20261218-01", "贴片电容 100nF", "CAP-100NF"],
+        [1, "EQ-MOUNT-01", "F2", "RL-20261218-02", "贴片电阻 10kΩ", "RES-10K"],
+        [1, "EQ-MOUNT-02", "F1", "RL-20261218-03", "贴片电阻 10kΩ", "RES-10K"],
+        [1, "EQ-MOUNT-01", "F3", "RL-20261215-04", "MCU STM32F103", "MCU-STM32"],
+        [1, "EQ-REFLOW-01", "RF1", "RF-2026-12-A", "炉温曲线 RF-2026-12-A", "REFLOW-PROFILE"],
+    ],
+)
+
+# 首件检验
+insert(
+    "first_article",
+    ["work_order_id", "board_sn", "equipment_code", "result", "inspector", "remark", "check_time"],
+    [
+        [1, "SN-20261226-0001", "EQ-AOI-01", "合格", "质检员A", "首件检验通过，允许批量生产", "2026-12-26 09:10:00"],
+    ],
+)
+
 # material batches
 insert(
     "material_batch",

@@ -15,6 +15,7 @@
     <view class="card-title">现场作业</view>
     <view class="btn-primary" bindtap="goDefect">缺陷上报（拍照/填缺陷）</view>
     <view class="btn-outline" bindtap="goRework">返修 / 复检</view>
+    <view class="btn-outline" bindtap="goProcess">上料核对 / 首件检验</view>
     <view class="btn-outline" bindtap="goOrders">查看工单执行</view>
   </view>
 

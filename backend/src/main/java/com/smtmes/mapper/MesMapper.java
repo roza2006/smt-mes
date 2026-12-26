@@ -66,6 +66,48 @@ public interface MesMapper {
     @Select("select * from material_setup order by id")
     List<Map<String, Object>> materialSetups();
 
+    @Select("select * from bom_item where work_order_id = #{workOrderId} order by id")
+    List<Map<String, Object>> bomItems(@Param("workOrderId") Long workOrderId);
+
+    @Select("select * from bom_item where work_order_id = #{workOrderId} and equipment_code = #{equipmentCode} and slot_no = #{slotNo}")
+    Map<String, Object> bomItem(@Param("workOrderId") Long workOrderId,
+                               @Param("equipmentCode") String equipmentCode,
+                               @Param("slotNo") String slotNo);
+
+    @Select("select * from first_article where work_order_id = #{workOrderId} order by id desc")
+    List<Map<String, Object>> firstArticles(@Param("workOrderId") Long workOrderId);
+
+    @Insert("insert into material_setup(work_order_id, equipment_code, slot_no, batch_no, material_name, check_result, operator, setup_time) " +
+            "values(#{workOrderId}, #{equipmentCode}, #{slotNo}, #{batchNo}, #{materialName}, #{checkResult}, #{operator}, now())")
+    int insertMaterialSetup(@Param("workOrderId") Long workOrderId,
+                            @Param("equipmentCode") String equipmentCode,
+                            @Param("slotNo") String slotNo,
+                            @Param("batchNo") String batchNo,
+                            @Param("materialName") String materialName,
+                            @Param("checkResult") String checkResult,
+                            @Param("operator") String operator);
+
+    @Insert("insert into first_article(work_order_id, board_sn, equipment_code, result, inspector, remark, check_time) " +
+            "values(#{workOrderId}, #{boardSn}, #{equipmentCode}, #{result}, #{inspector}, #{remark}, now())")
+    int insertFirstArticle(@Param("workOrderId") Long workOrderId,
+                           @Param("boardSn") String boardSn,
+                           @Param("equipmentCode") String equipmentCode,
+                           @Param("result") String result,
+                           @Param("inspector") String inspector,
+                           @Param("remark") String remark);
+
+    @Insert("insert into inspection_record(board_sn, work_order_id, inspection_type, step_name, result, defect_type, measured_value, inspector, inspect_time) " +
+            "values(#{boardSn}, #{workOrderId}, '首件', '首件检验', #{result}, #{defectType}, #{measuredValue}, #{inspector}, now())")
+    int insertFirstArticleInspection(@Param("boardSn") String boardSn,
+                                     @Param("workOrderId") Long workOrderId,
+                                     @Param("result") String result,
+                                     @Param("defectType") String defectType,
+                                     @Param("measuredValue") String measuredValue,
+                                     @Param("inspector") String inspector);
+
+    @Update("update work_order set status = #{status} where id = #{id}")
+    int updateWorkOrderStatus(@Param("id") Long id, @Param("status") String status);
+
     @Select("select * from worker order by id")
     List<Map<String, Object>> workers();
 

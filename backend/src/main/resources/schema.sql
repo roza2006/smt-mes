@@ -1,6 +1,8 @@
 DROP TABLE IF EXISTS performance_daily;
 DROP TABLE IF EXISTS worker;
 DROP TABLE IF EXISTS quality_param;
+DROP TABLE IF EXISTS first_article;
+DROP TABLE IF EXISTS bom_item;
 DROP TABLE IF EXISTS rework_record;
 DROP TABLE IF EXISTS defect_record;
 DROP TABLE IF EXISTS inspection_record;
@@ -192,4 +194,27 @@ CREATE TABLE quality_param (
     record_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_param_equipment (equipment_code),
     INDEX idx_param_time (record_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE bom_item (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    work_order_id BIGINT NOT NULL,
+    equipment_code VARCHAR(64) NOT NULL,
+    slot_no VARCHAR(32) NOT NULL,
+    expected_batch_no VARCHAR(64) NOT NULL,
+    material_name VARCHAR(120),
+    expected_material_code VARCHAR(64),
+    INDEX idx_bom_order (work_order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE first_article (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    work_order_id BIGINT NOT NULL,
+    board_sn VARCHAR(64) NOT NULL,
+    equipment_code VARCHAR(64),
+    result VARCHAR(16) NOT NULL,
+    inspector VARCHAR(64),
+    remark VARCHAR(300),
+    check_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_fa_order (work_order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

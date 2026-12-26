@@ -64,6 +64,10 @@ Page({
     wx.navigateTo({ url: '/pages/rework/rework' })
   },
 
+  goProcess() {
+    wx.navigateTo({ url: '/pages/process/process' })
+  },
+
   goOrders() {
     wx.switchTab({ url: '/pages/orders/orders' })
   }
