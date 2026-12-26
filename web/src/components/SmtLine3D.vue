@@ -12,10 +12,11 @@
       </div>
       <div class="hud-presets">
         <button @click="focusPreset('overview')">总览</button>
-        <button @click="focusPreset('smt')">SMT 线</button>
+        <button @click="focusPreset('mount')">贴装</button>
+        <button @click="focusPreset('aoi')">检测</button>
         <button @click="focusPreset('reflow')">回流焊</button>
-        <button @click="focusPreset('aoi')">AOI</button>
-        <button @click="focusPreset('rework')">返修区</button>
+        <button @click="focusPreset('anomaly')">异常</button>
+        <button @click="toggleTour">{{ tourOn ? '停止巡检' : '巡检' }}</button>
         <button @click="togglePause">{{ paused ? '继续' : '暂停' }}</button>
       </div>
       <div class="hud-live">
@@ -141,6 +142,30 @@
       <el-progress :percentage="Number(selected.progress || 0)" :stroke-width="6" :show-text="false" style="margin-top:8px" />
       <el-button size="small" type="primary" plain style="margin-top:8px;width:100%" @click="focusMachine(selected)">聚焦查看</el-button>
     </div>
+
+    <div v-if="selectedBoard" class="board-card">
+      <div class="board-head">
+        <span>PCBA 追溯</span>
+        <button @click="closeBoard">×</button>
+      </div>
+      <div v-if="boardLoading" class="muted">加载追溯数据...</div>
+      <template v-else-if="boardTrace && boardTrace.found">
+        <div class="board-sn">{{ boardTrace.board.boardSn }}</div>
+        <div class="board-meta">状态：{{ boardTrace.board.status }} · 当前：{{ selectedBoardStation || '产线中' }}</div>
+        <div class="board-meta">产品：{{ boardTrace.board.productName }}</div>
+        <div class="board-label">物料批次</div>
+        <div v-for="m in boardTrace.materials.slice(0, 3)" :key="m.batchNo + m.position" class="board-row">
+          <span>{{ m.position }} · {{ m.materialName }}</span>
+          <span>{{ m.batchNo }}</span>
+        </div>
+        <div class="board-label">最近工序</div>
+        <div v-for="e in boardTrace.events.slice(-3)" :key="e.id" class="board-row">
+          <span>{{ e.eventName }}</span>
+          <span :class="e.result === '不合格' ? 'bad' : ''">{{ e.result }}</span>
+        </div>
+      </template>
+      <div v-else class="muted">未查到该板码</div>
+    </div>
   </div>
 </template>
 
@@ -156,6 +181,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { getTrace } from '../api'
 
 const props = defineProps({
   machines: { type: Array, default: () => [] },
@@ -170,6 +196,11 @@ const container = ref(null)
 const wrap = ref(null)
 const selected = ref(null)
 const paused = ref(false)
+const selectedBoard = ref(null)
+const selectedBoardStation = ref('')
+const boardTrace = ref(null)
+const boardLoading = ref(false)
+const tourOn = ref(false)
 const now = ref(new Date().toLocaleTimeString('zh-CN', { hour12: false }))
 
 let scene
@@ -191,6 +222,11 @@ let flowLights = []
 let agvs = []
 let robotJoints = []
 let particles
+let cameraTarget
+let cameraZoomTarget = 1
+let cameraAnimating = false
+let tourIndex = 0
+let lastTour = 0
 
 const statusTextMap = { RUNNING: '运行', ALARM: '报警', IDLE: '待机', MAINTENANCE: '维修' }
 const statusColorMap = { RUNNING: 0x22c55e, ALARM: 0xef4444, IDLE: 0xf59e0b, MAINTENANCE: 0x94a3b8 }
@@ -240,6 +276,8 @@ function cycleTime(m) {
 function selectMachine(m) {
   selected.value = m
   emit('select', m)
+  tourOn.value = false
+  updateSelection()
 }
 
 function toggleFullscreen() {
@@ -255,10 +293,11 @@ function toggleFullscreen() {
 function focusMachine(m) {
   if (!controls || !m) return
   selected.value = m
-  controls.target.set(Number(m.x || 0), 1.0, Number(m.z || 0))
-  camera.zoom = Math.max(camera.zoom, 2.4)
-  camera.updateProjectionMatrix()
-  controls.update()
+  tourOn.value = false
+  cameraTarget.set(Number(m.x || 0), 1.0, Number(m.z || 0))
+  cameraZoomTarget = Math.max(camera.zoom, 2.6)
+  cameraAnimating = true
+  updateSelection()
 }
 
 function resetView() {
@@ -269,6 +308,11 @@ function resetView() {
   controls.target.set(0, 0.4, 0)
   controls.update()
   selected.value = null
+  cameraTarget.set(0, 0.4, 0)
+  cameraZoomTarget = 1
+  cameraAnimating = false
+  tourOn.value = false
+  updateSelection()
 }
 
 function focusPreset(name) {
@@ -276,16 +320,18 @@ function focusPreset(name) {
   const presets = {
     overview: { target: [0, 0.4, 0], zoom: 1 },
     smt: { target: [0, 1, 0], zoom: 1.7 },
+    mount: { target: [-1.5, 1, 0], zoom: 2.8 },
     reflow: { target: [3, 1, 0], zoom: 2.6 },
-    aoi: { target: [6.2, 1, 0], zoom: 2.6 },
-    rework: { target: [9.4, 1, 3.2], zoom: 2.6 }
+    aoi: { target: [6.2, 1, 0], zoom: 2.8 },
+    rework: { target: [9.4, 1, 3.2], zoom: 2.6 },
+    anomaly: { target: [7.6, 1, 2.2], zoom: 2.8 }
   }
   const p = presets[name] || presets.overview
-  controls.target.set(p.target[0], p.target[1], p.target[2])
-  camera.zoom = p.zoom
-  camera.updateProjectionMatrix()
-  controls.update()
+  cameraTarget.set(p.target[0], p.target[1], p.target[2])
+  cameraZoomTarget = p.zoom
+  cameraAnimating = true
   selected.value = null
+  updateSelection()
 }
 
 function togglePause() {
@@ -293,12 +339,45 @@ function togglePause() {
 }
 
 function focusDefect(d) {
-  focusPreset('aoi')
-  const machine = (props.machines || []).find(m => m.code === 'EQ-AOI-01')
-  if (machine) {
-    selected.value = machine
-    emit('select', machine)
+  const type = String(d?.defectType || '')
+  const preferred = type.includes('少锡') ? 'EQ-SPI-01'
+    : type.includes('偏移') ? 'EQ-MOUNT-01'
+    : 'EQ-AOI-01'
+  const machine = (props.machines || []).find(m => m.code === preferred)
+    || (props.machines || []).find(m => m.code === 'EQ-AOI-01')
+  if (machine) focusMachine(machine)
+}
+
+function toggleTour() {
+  if (tourOn.value) {
+    tourOn.value = false
+    return
   }
+  tourOn.value = true
+  tourIndex = 0
+  lastTour = clock ? clock.elapsedTime : 0
+  focusPreset('overview')
+}
+
+async function loadBoardTrace(sn, station) {
+  selectedBoard.value = sn
+  selectedBoardStation.value = station || ''
+  boardTrace.value = null
+  boardLoading.value = true
+  try {
+    const { data } = await getTrace(sn)
+    boardTrace.value = data
+  } catch (e) {
+    boardTrace.value = { found: false }
+  } finally {
+    boardLoading.value = false
+  }
+}
+
+function closeBoard() {
+  selectedBoard.value = null
+  boardTrace.value = null
+  selectedBoardStation.value = ''
 }
 
 function initScene() {
@@ -353,6 +432,7 @@ function initScene() {
   controls.minZoom = 0.55
   controls.maxZoom = 7
   controls.update()
+  cameraTarget = new THREE.Vector3(0, 0.4, 0)
 
   // 后处理：Bloom 是霓虹质感的关键
   composer = new EffectComposer(renderer)
@@ -683,35 +763,37 @@ function buildReworkArea() {
 function buildRoute(fail) {
   const stations = [...(props.machines || [])].sort((a, b) => Number(a.x) - Number(b.x))
   const aoi = stations.find(m => String(m.name || '').includes('AOI'))
-  const nodes = [{ x: -13, z: 1.47, wait: 0, action: null, result: null }]
+  const nodes = [{ x: -13, z: 1.47, wait: 0, action: null, station: '上料', result: null }]
 
   if (!fail) {
     stations.forEach(m => nodes.push({
       x: Number(m.x), z: 1.47, wait: 0.75, action: m.code,
+      station: m.name,
       result: String(m.name || '').includes('AOI') ? 'pass' : null
     }))
   } else {
     for (const m of stations) {
       nodes.push({
         x: Number(m.x), z: 1.47, wait: 0.75, action: m.code,
+        station: m.name,
         result: String(m.name || '').includes('AOI') ? 'fail' : null
       })
       if (String(m.name || '').includes('AOI')) break
     }
     if (aoi) {
-      nodes.push({ x: 7.8, z: 1.47, wait: 0.2, action: null, result: null })
-      nodes.push({ x: 8.1, z: 2.0, wait: 0, action: null, result: null })
-      nodes.push({ x: 8.7, z: 2.7, wait: 0, action: null, result: null })
-      nodes.push({ x: 9.2, z: 3.2, wait: 2.2, action: 'REWORK', result: 'rework' })
-      nodes.push({ x: 8.1, z: 2.0, wait: 0, action: null, result: null })
-      nodes.push({ x: 7.8, z: 1.47, wait: 0.2, action: null, result: null })
-      nodes.push({ x: Number(aoi.x), z: 1.47, wait: 0.9, action: aoi.code, result: 'pass' })
+      nodes.push({ x: 7.8, z: 1.47, wait: 0.2, action: null, station: '返修支线', result: null })
+      nodes.push({ x: 8.1, z: 2.0, wait: 0, action: null, station: '返修支线', result: null })
+      nodes.push({ x: 8.7, z: 2.7, wait: 0, action: null, station: '返修支线', result: null })
+      nodes.push({ x: 9.2, z: 3.2, wait: 2.2, action: 'REWORK', station: '返修工位', result: 'rework' })
+      nodes.push({ x: 8.1, z: 2.0, wait: 0, action: null, station: '返修回线', result: null })
+      nodes.push({ x: 7.8, z: 1.47, wait: 0.2, action: null, station: '返修回线', result: null })
+      nodes.push({ x: Number(aoi.x), z: 1.47, wait: 0.9, action: aoi.code, station: 'AOI 复检', result: 'pass' })
       stations.filter(m => Number(m.x) > Number(aoi.x)).forEach(m => nodes.push({
-        x: Number(m.x), z: 1.47, wait: 0.7, action: m.code, result: null
+        x: Number(m.x), z: 1.47, wait: 0.7, action: m.code, station: m.name, result: null
       }))
     }
   }
-  nodes.push({ x: 13.5, z: 1.47, wait: 0.4, action: null, result: 'finish' })
+  nodes.push({ x: 13.5, z: 1.47, wait: 0.4, action: null, station: '成品区', result: 'finish' })
   return nodes
 }
 
@@ -760,7 +842,17 @@ function createTray(sn, fail, delay) {
     speed: fail ? 1.25 : 1.45,
     frame,
     pcb,
+    currentStation: '上料',
     labelEl: div
+  }
+  if (div) {
+    div.style.pointerEvents = 'auto'
+    div.style.cursor = 'pointer'
+    div.addEventListener('click', (e) => {
+      e.stopPropagation()
+      tourOn.value = false
+      loadBoardTrace(sn, g.userData.currentStation)
+    })
   }
   g.visible = delay <= 0
   scene.add(g)
@@ -827,6 +919,8 @@ function updateTrays(dt) {
         d.wait = 0
         d.finished = false
         d.delay = 5
+        d.currentStation = '上料'
+        if (d.labelEl) d.labelEl.textContent = `${d.sn} · 待检`
         tray.position.set(-13, 0.52, 1.47)
         setTrayColor(tray, 0x22d3ee)
         tray.visible = false
@@ -855,6 +949,9 @@ function updateTrays(dt) {
       tray.position.copy(target)
       d.index++
       d.wait = next.wait || 0
+      if (next.station) d.currentStation = next.station
+      if (selectedBoard.value === d.sn) selectedBoardStation.value = d.currentStation
+      if (d.labelEl) d.labelEl.textContent = `${d.sn} · ${d.currentStation}`
       if (next.action) triggerStation(next.action, tray, next.result)
       if (next.result === 'finish') setTrayColor(tray, 0x22c55e)
       continue
@@ -1338,6 +1435,20 @@ function updateMachines() {
   if (selected.value) {
     selected.value = (props.machines || []).find(x => x.code === selected.value.code) || null
   }
+  updateSelection()
+}
+
+function updateSelection() {
+  for (const group of machineGroups) {
+    const ring = group.userData.ring
+    const m = group.userData.machine
+    if (!ring || !m) continue
+    const isSelected = selected.value && selected.value.code === m.code
+    const statusColor = statusColorMap[m.status] || 0x64748b
+    ring.material.color.set(isSelected ? 0xffffff : statusColor)
+    ring.material.opacity = isSelected ? 1 : 0.8
+    ring.scale.setScalar(isSelected ? 1.1 : 1)
+  }
 }
 
 function buildAgvs() {
@@ -1425,17 +1536,29 @@ function buildParticles() {
 }
 
 function onPointerDown(event) {
+  cameraAnimating = false
   const rect = renderer.domElement.getBoundingClientRect()
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
   raycaster.setFromCamera(pointer, camera)
   const hits = raycaster.intersectObjects(machineGroups, true)
+  const trayHits = raycaster.intersectObjects(trays, true)
+  if (trayHits.length > 0 && (!hits.length || trayHits[0].distance < hits[0].distance)) {
+    let obj = trayHits[0].object
+    while (obj && !obj.userData.sn) obj = obj.parent
+    if (obj && obj.userData.sn) {
+      tourOn.value = false
+      loadBoardTrace(obj.userData.sn, obj.userData.currentStation)
+      return
+    }
+  }
   if (hits.length > 0) {
     let obj = hits[0].object
     while (obj && !obj.userData.machine) obj = obj.parent
     if (obj && obj.userData.machine) {
       selectMachine(obj.userData.machine)
     }
+    return
   }
 }
 
@@ -1462,7 +1585,24 @@ function animate() {
   const dt = clock ? clock.getDelta() : 0.016
   const t = clock ? clock.elapsedTime : 0
 
-  if (controls) controls.update()
+  if (controls && camera) {
+    if (cameraAnimating) {
+      controls.target.lerp(cameraTarget, 0.08)
+      camera.zoom += (cameraZoomTarget - camera.zoom) * 0.08
+      camera.updateProjectionMatrix()
+      if (controls.target.distanceTo(cameraTarget) < 0.02 && Math.abs(camera.zoom - cameraZoomTarget) < 0.01) {
+        cameraAnimating = false
+      }
+    }
+    controls.update()
+  }
+
+  if (tourOn.value && !paused.value && t - lastTour > 5) {
+    const tour = ['overview', 'mount', 'aoi', 'anomaly']
+    tourIndex = (tourIndex + 1) % tour.length
+    focusPreset(tour[tourIndex])
+    lastTour = t
+  }
 
   if (!paused.value) {
     // 托盘式 PCBA 流动 + 工位停留 + 不良分流
@@ -1659,6 +1799,21 @@ onBeforeUnmount(() => {
 .legend-hint { color: #64748b; margin-left: 8px; }
 .legend-line { display: inline-block; width: 18px; height: 2px; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; margin-right: 5px; vertical-align: middle; }
 .machine-card { z-index: 8; top: auto; bottom: 52px; left: 50%; right: auto; transform: translateX(-50%); width: 270px; }
+.board-card {
+  position: absolute; left: 14px; bottom: 54px; z-index: 9;
+  width: 292px; padding: 11px 12px; border-radius: 10px;
+  background: rgba(2, 6, 23, .91); border: 1px solid rgba(34, 211, 238, .3);
+  color: #e2e8f0; font-size: 11px; backdrop-filter: blur(8px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+.board-head { display: flex; justify-content: space-between; align-items: center; color: #67e8f9; font-weight: 700; margin-bottom: 6px; }
+.board-head button { background: none; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; pointer-events: auto; }
+.board-sn { font-size: 14px; font-weight: 800; color: #e0faff; margin-bottom: 4px; }
+.board-meta { color: #94a3b8; margin-top: 3px; }
+.board-label { color: #67e8f9; font-size: 10px; font-weight: 700; margin-top: 9px; margin-bottom: 3px; }
+.board-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(148, 163, 184, .1); color: #cbd5e1; }
+.board-row span:last-child { color: #7dd3fc; text-align: right; }
+.board-row .bad { color: #fca5a5; }
 @media (max-width: 1100px) {
   .hud-left, .hud-right, .hud-presets { display: none; }
   .scene-wrap { height: 520px; }
