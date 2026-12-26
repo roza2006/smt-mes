@@ -1,5 +1,5 @@
 <template>
-  <div class="scene-wrap">
+  <div ref="wrap" class="scene-wrap">
     <div ref="container" class="scene"></div>
 
     <div class="hud-top">
@@ -10,7 +10,10 @@
           <div class="hud-sub">PCBA 质量追溯 · 实时态势</div>
         </div>
       </div>
-      <div class="hud-live"><span class="live-dot"></span> LIVE · {{ now }}</div>
+      <div class="hud-live">
+        <span class="live-dot"></span> LIVE · {{ now }}
+        <button class="hud-fullscreen" @click="toggleFullscreen">全屏</button>
+      </div>
     </div>
 
     <div class="hud-left">
@@ -100,6 +103,7 @@ const props = defineProps({
 const emit = defineEmits(['select'])
 
 const container = ref(null)
+const wrap = ref(null)
 const selected = ref(null)
 const now = ref(new Date().toLocaleTimeString('zh-CN', { hour12: false }))
 
@@ -138,6 +142,16 @@ function percent(row) {
 function selectMachine(m) {
   selected.value = m
   emit('select', m)
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    wrap.value?.requestFullscreen?.()
+    setTimeout(() => onResize(), 200)
+  } else {
+    document.exitFullscreen?.()
+    setTimeout(() => onResize(), 200)
+  }
 }
 
 function initScene() {
@@ -760,6 +774,12 @@ onBeforeUnmount(() => {
   background: rgba(2, 6, 23, .55); border: 1px solid rgba(34, 211, 238, .28);
   border-radius: 999px; padding: 6px 10px; backdrop-filter: blur(6px);
 }
+.hud-fullscreen {
+  margin-left: 8px; border: 1px solid rgba(34, 211, 238, .35); background: rgba(8, 47, 73, .7);
+  color: #a5f3fc; border-radius: 6px; padding: 2px 8px; font-size: 10px; cursor: pointer; pointer-events: auto;
+}
+.scene-wrap:fullscreen { height: 100vh; width: 100vw; border-radius: 0; }
+.scene-wrap::backdrop { background: #020617; }
 .live-dot {
   display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: #22c55e; margin-right: 6px; box-shadow: 0 0 10px #22c55e;
