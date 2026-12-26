@@ -38,7 +38,7 @@
       >
         <span class="hud-dot" :style="{ background: statusColorCss(m.status) }"></span>
         <div class="hud-device-name">{{ m.name }}</div>
-        <div class="hud-device-meta">{{ statusText(m.status) }} · {{ m.progress || 0 }}%</div>
+        <div class="hud-device-meta">{{ statusText(m.status) }} · {{ m.progress || 0 }}% · 节拍 {{ cycleTime(m) }}s · 报警 {{ m.alertCount || 0 }}</div>
       </div>
     </div>
 
@@ -68,6 +68,10 @@
         <div>
           <div class="hud-kpi-label">在制品 WIP</div>
           <div class="hud-kpi-value">{{ kpis.wip || 0 }}</div>
+        </div>
+        <div>
+          <div class="hud-kpi-label">不良数量</div>
+          <div class="hud-kpi-value danger">{{ (defects || []).length }}</div>
         </div>
       </div>
 
@@ -113,6 +117,18 @@
       <span><i class="legend-dot" style="background:#94a3b8"></i>维修</span>
       <span class="legend-route"><i class="legend-line"></i>AGV 路线</span>
       <span class="legend-hint">滚轮缩放 · 右键平移 · 双击聚焦</span>
+    </div>
+
+    <div v-if="!selected && alertDefects.length" class="hud-bottom-alerts">
+      <span class="hud-alert-title">告警</span>
+      <span
+        v-for="d in alertDefects.slice(0, 2)"
+        :key="d.id || (d.boardSn + d.defectType)"
+        class="hud-bottom-alert"
+        :class="d.status === '待处理' ? 'danger' : 'warn'"
+      >
+        <i></i>{{ d.defectType }} · {{ d.boardSn }} · {{ d.status }}
+      </span>
     </div>
 
     <div v-if="selected" class="machine-card">
@@ -169,12 +185,12 @@ let animationId
 let clock
 let nowTimer
 let machineGroups = []
-let wipBoxes = []
+let trays = []
+const stationActive = {}
+let flowLights = []
 let agvs = []
 let robotJoints = []
 let particles
-let defectPcb
-let defectPath
 
 const statusTextMap = { RUNNING: '运行', ALARM: '报警', IDLE: '待机', MAINTENANCE: '维修' }
 const statusColorMap = { RUNNING: 0x22c55e, ALARM: 0xef4444, IDLE: 0xf59e0b, MAINTENANCE: 0x94a3b8 }
@@ -209,6 +225,16 @@ function percent(row) {
   const plan = Number(row.planQty || 0)
   if (!plan) return 0
   return Math.min(100, Math.round((Number(row.doneQty || 0) / plan) * 100))
+}
+function cycleTime(m) {
+  const kind = String(m.name || '')
+  if (kind.includes('印刷')) return 12
+  if (kind.includes('SPI')) return 8
+  if (kind.includes('贴片')) return 6
+  if (kind.includes('回流')) return 20
+  if (kind.includes('AOI')) return 9
+  if (kind.includes('功能')) return 15
+  return 10
 }
 
 function selectMachine(m) {
@@ -370,6 +396,7 @@ function initScene() {
   buildReworkArea()
   buildRobots()
   buildMachines()
+  buildTrays()
   buildAgvs()
   buildParticles()
 
@@ -526,14 +553,6 @@ function buildConveyor() {
     scene.add(roller)
   }
 
-  // 在制品：移动的是 PCBA 板，不是小砖块
-  for (let i = 0; i < 9; i++) {
-    const pcb = createPcb()
-    pcb.position.set(-12.5 + i * 2.9, 0.56, z + 0.12)
-    scene.add(pcb)
-    wipBoxes.push(pcb)
-  }
-
   // 工位之间的流向箭头
   for (const x of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) {
     const arrow = new THREE.Mesh(
@@ -543,6 +562,19 @@ function buildConveyor() {
     arrow.rotation.z = -Math.PI / 2
     arrow.position.set(x, 0.78, z)
     scene.add(arrow)
+  }
+
+  // 传送带边缘流动光带
+  for (let i = 0; i < 6; i++) {
+    for (const dz of [-0.7, 0.7]) {
+      const dash = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.018, 0.025),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.8 })
+      )
+      dash.position.set(-12 + i * 4.5, 0.7, z + dz)
+      scene.add(dash)
+      flowLights.push(dash)
+    }
   }
 }
 
@@ -624,6 +656,21 @@ function buildReworkArea() {
   beacon.position.set(x - 0.95, 1.65, z - 0.35)
   scene.add(beacon)
 
+  const reworkFrame = new THREE.Group()
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.8, metalness: 0.4, roughness: 0.4 })
+  for (const dx of [-1.12, 1.12]) {
+    for (const dz of [-0.76, 0.76]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.55, 0.06), frameMat.clone())
+      post.position.set(x + dx, 0.78, z + dz)
+      reworkFrame.add(post)
+    }
+  }
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 0.6), frameMat.clone())
+  topBar.position.set(x, 1.58, z)
+  reworkFrame.add(topBar)
+  scene.add(reworkFrame)
+  scene.userData.reworkFx = { frame: reworkFrame, beacon }
+
   const labelDiv = document.createElement('div')
   labelDiv.className = 'area-label rework-label'
   labelDiv.textContent = '返修区 / REWORK'
@@ -631,31 +678,252 @@ function buildReworkArea() {
   label.position.set(x, 2.3, z)
   scene.add(label)
 
-  // 不良板：主线 → 支路 → 返修工位 → 返回主线
-  defectPath = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(7.8, 0.58, 1.47),
-    new THREE.Vector3(8.1, 0.58, 2.05),
-    new THREE.Vector3(8.7, 0.58, 2.7),
-    new THREE.Vector3(9.2, 0.58, 3.2)
-  ])
-  defectPcb = createPcb()
-  const board = defectPcb.children[0]
-  if (board && board.material) {
-    board.material.color.set(0x7f1d1d)
-    board.material.emissive = new THREE.Color(0xef4444)
-    board.material.emissiveIntensity = 0.25
+}
+
+function buildRoute(fail) {
+  const stations = [...(props.machines || [])].sort((a, b) => Number(a.x) - Number(b.x))
+  const aoi = stations.find(m => String(m.name || '').includes('AOI'))
+  const nodes = [{ x: -13, z: 1.47, wait: 0, action: null, result: null }]
+
+  if (!fail) {
+    stations.forEach(m => nodes.push({
+      x: Number(m.x), z: 1.47, wait: 0.75, action: m.code,
+      result: String(m.name || '').includes('AOI') ? 'pass' : null
+    }))
+  } else {
+    for (const m of stations) {
+      nodes.push({
+        x: Number(m.x), z: 1.47, wait: 0.75, action: m.code,
+        result: String(m.name || '').includes('AOI') ? 'fail' : null
+      })
+      if (String(m.name || '').includes('AOI')) break
+    }
+    if (aoi) {
+      nodes.push({ x: 7.8, z: 1.47, wait: 0.2, action: null, result: null })
+      nodes.push({ x: 8.1, z: 2.0, wait: 0, action: null, result: null })
+      nodes.push({ x: 8.7, z: 2.7, wait: 0, action: null, result: null })
+      nodes.push({ x: 9.2, z: 3.2, wait: 2.2, action: 'REWORK', result: 'rework' })
+      nodes.push({ x: 8.1, z: 2.0, wait: 0, action: null, result: null })
+      nodes.push({ x: 7.8, z: 1.47, wait: 0.2, action: null, result: null })
+      nodes.push({ x: Number(aoi.x), z: 1.47, wait: 0.9, action: aoi.code, result: 'pass' })
+      stations.filter(m => Number(m.x) > Number(aoi.x)).forEach(m => nodes.push({
+        x: Number(m.x), z: 1.47, wait: 0.7, action: m.code, result: null
+      }))
+    }
   }
-  defectPcb.add(box(0.13, 0.03, 0.13, 0xef4444, 0, 0.05, 0.12, {
-    metalness: 0.1, roughness: 0.4, emissive: 0xef4444, emissiveIntensity: 1.2, shadow: false
+  nodes.push({ x: 13.5, z: 1.47, wait: 0.4, action: null, result: 'finish' })
+  return nodes
+}
+
+function createTray(sn, fail, delay) {
+  const g = new THREE.Group()
+  g.position.set(-13, 0.52, 1.47)
+  g.add(box(0.9, 0.08, 0.62, 0x1e293b, 0, 0, 0, {
+    rounded: true, radius: 0.04, metalness: 0.7, roughness: 0.3
   }))
-  const tagDiv = document.createElement('div')
-  tagDiv.className = 'agv-label rework-tag'
-  tagDiv.textContent = '不良板 → 返修'
-  const tag = new CSS2DObject(tagDiv)
-  tag.position.set(0, 0.55, 0)
-  defectPcb.add(tag)
-  defectPcb.userData.t = 0
-  scene.add(defectPcb)
+  const pcb = createPcb()
+  pcb.position.y = 0.1
+  g.add(pcb)
+  const frame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.7, 0.02, 0.52),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55 })
+  )
+  frame.position.y = 0.055
+  g.add(frame)
+
+  const trail = new THREE.Mesh(
+    new THREE.BoxGeometry(0.58, 0.012, 0.48),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.12, depthWrite: false })
+  )
+  trail.position.set(-0.58, 0.03, 0)
+  g.add(trail)
+
+  let div = null
+  if (fail) {
+    div = document.createElement('div')
+    div.className = 'tray-label'
+    div.textContent = `${sn} · 待检`
+    const label = new CSS2DObject(div)
+    label.position.set(0, 0.78, 0)
+    g.add(label)
+  }
+
+  g.userData = {
+    sn,
+    fail,
+    route: buildRoute(fail),
+    index: 0,
+    wait: 0,
+    delay,
+    finished: false,
+    finishTimer: 0,
+    speed: fail ? 1.25 : 1.45,
+    frame,
+    pcb,
+    labelEl: div
+  }
+  g.visible = delay <= 0
+  scene.add(g)
+  trays.push(g)
+}
+
+function buildTrays() {
+  for (const old of trays) scene.remove(old)
+  trays = []
+  if (!(props.machines || []).length) return
+  const pending = (props.defects || []).find(d => ['待处理', '返修中'].includes(d.status) && d.boardSn)
+  const failSn = pending?.boardSn || 'SN-20261226-0012'
+  const goodCandidates = ['SN-20261226-0001', 'SN-20261226-0004', 'SN-20261226-0006', 'SN-20261226-0008']
+    .filter(sn => sn !== failSn)
+  createTray(goodCandidates[0], false, 0)
+  createTray(failSn, true, 6)
+  createTray(goodCandidates[1], false, 12)
+}
+
+function setTrayColor(tray, color) {
+  if (!tray) return
+  const d = tray.userData
+  d.frame.material.color.set(color)
+  const board = d.pcb?.children?.[0]
+  if (board?.material) {
+    if (color === 0xef4444) {
+      board.material.color.set(0x5b1717)
+      board.material.emissive.set(0xef4444)
+      board.material.emissiveIntensity = 0.25
+    } else {
+      board.material.color.set(0x0b3b2e)
+      board.material.emissive.set(0x000000)
+      board.material.emissiveIntensity = 0
+    }
+  }
+}
+
+function triggerStation(code, tray, result) {
+  if (code === 'REWORK') {
+    stationActive.REWORK = { time: 2.0, result }
+    setTrayColor(tray, 0xef4444)
+    return
+  }
+  stationActive[code] = { time: 0.9, result }
+  if (String(code || '').includes('AOI')) {
+    if (result === 'fail') setTrayColor(tray, 0xef4444)
+    else if (result === 'pass') setTrayColor(tray, 0x22c55e)
+  }
+}
+
+function updateTrays(dt) {
+  for (const tray of trays) {
+    const d = tray.userData
+    if (d.delay > 0) {
+      d.delay -= dt
+      tray.visible = false
+      continue
+    }
+    tray.visible = true
+    if (d.finished) {
+      d.finishTimer -= dt
+      if (d.finishTimer <= 0) {
+        d.index = 0
+        d.wait = 0
+        d.finished = false
+        d.delay = 5
+        tray.position.set(-13, 0.52, 1.47)
+        setTrayColor(tray, 0x22d3ee)
+        tray.visible = false
+      }
+      continue
+    }
+    if (d.wait > 0) {
+      d.wait -= dt
+      if (d.wait <= 0) {
+        const current = d.route[d.index]
+        if (current?.action === 'REWORK') setTrayColor(tray, 0x22d3ee)
+      }
+      continue
+    }
+    const next = d.route[d.index + 1]
+    if (!next) {
+      d.finished = true
+      d.finishTimer = 2.0
+      tray.visible = false
+      continue
+    }
+    const target = new THREE.Vector3(next.x, 0.52, next.z)
+    const delta = target.clone().sub(tray.position)
+    const dist = delta.length()
+    if (dist < 0.06) {
+      tray.position.copy(target)
+      d.index++
+      d.wait = next.wait || 0
+      if (next.action) triggerStation(next.action, tray, next.result)
+      if (next.result === 'finish') setTrayColor(tray, 0x22c55e)
+      continue
+    }
+    const step = Math.min(dist, d.speed * dt)
+    tray.position.add(delta.normalize().multiplyScalar(step))
+  }
+}
+
+function animateStationEffects(dt, t) {
+  for (const group of machineGroups) {
+    const code = group.userData.machine?.code
+    const fx = group.userData.fx || {}
+    const active = stationActive[code]
+    if (active) active.time -= dt
+    const on = !!active && active.time > 0
+
+    if (fx.squeegee) {
+      fx.squeegee.position.z = on ? 0.36 + Math.sin(t * 18) * 0.2 : 0.36
+      fx.squeegee.position.y = on ? 1.42 - Math.abs(Math.sin(t * 18)) * 0.06 : 1.42
+    }
+    if (fx.printHead) {
+      fx.printHead.position.y = on ? 1.6 - Math.abs(Math.sin(t * 18)) * 0.08 : 1.6
+    }
+    if (fx.laserLine) {
+      fx.laserLine.visible = on
+      if (on) {
+        fx.laserLine.position.x = Math.sin(t * 13) * 0.62
+        fx.laserLine.material.opacity = 0.55 + Math.abs(Math.sin(t * 16)) * 0.45
+      }
+    }
+    if (fx.nozzle) {
+      fx.nozzle.position.y = on ? 1.58 - Math.abs(Math.sin(t * 12)) * 0.18 : 1.58
+    }
+    if (fx.scanLine) {
+      fx.scanLine.visible = on
+      if (on) {
+        fx.scanLine.position.x = Math.sin(t * 10) * 0.58
+        fx.scanLine.material.color.set(active.result === 'fail' ? 0xef4444 : 0x22c55e)
+      }
+    }
+    if (fx.zoneLights) {
+      fx.zoneLights.forEach((zone, i) => {
+        if (on) zone.material.opacity = 0.55 + Math.abs(Math.sin(t * 3 + i * 0.8)) * 0.4
+        else zone.material.opacity = 0.72
+      })
+    }
+    if (group.userData.light) {
+      const alarm = group.userData.machine?.status === 'ALARM'
+      group.userData.light.material.emissiveIntensity = alarm ? 1.0 + Math.abs(Math.sin(t * 6)) * 0.9 : 1.6
+    }
+    if (group.userData.ring) {
+      const alarm = group.userData.machine?.status === 'ALARM'
+      group.userData.ring.material.opacity = alarm ? 0.45 + Math.abs(Math.sin(t * 6)) * 0.45 : 0.8
+    }
+    if (active && active.time <= 0) delete stationActive[code]
+  }
+
+  const rework = scene.userData.reworkFx
+  const reworkActive = stationActive.REWORK
+  if (reworkActive) reworkActive.time -= dt
+  const reworkOn = !!reworkActive && reworkActive.time > 0
+  if (rework) {
+    rework.beacon.material.emissiveIntensity = reworkOn ? 1.2 + Math.abs(Math.sin(t * 8)) * 1.4 : 0.8
+    rework.frame.children.forEach(child => {
+      if (child.material) child.material.emissiveIntensity = reworkOn ? 0.35 + Math.abs(Math.sin(t * 8)) * 1.2 : 0.35
+    })
+  }
+  if (reworkActive && reworkActive.time <= 0) delete stationActive.REWORK
 }
 
 function createRobot(x, z, color = 0x38bdf8) {
@@ -799,8 +1067,11 @@ function buildPrinterModel(g, color) {
   }
   g.add(box(2.0, 0.12, 1.18, 0x3b526b, 0, 1.9, 0, { rounded: true, radius: 0.03, metalness: 0.7, roughness: 0.3 }))
   g.add(box(1.75, 0.045, 0.95, 0x94a3b8, 0, 1.28, 0.05, { metalness: 0.95, roughness: 0.18 }))
-  g.add(box(1.5, 0.1, 0.16, 0x0f766e, 0, 1.42, 0.36, { metalness: 0.3, roughness: 0.3, emissive: 0x22d3ee, emissiveIntensity: 0.35 }))
-  g.add(box(0.38, 0.32, 0.38, 0x334155, 0.62, 1.6, 0.24, { rounded: true, radius: 0.04, metalness: 0.8, roughness: 0.25 }))
+  const squeegee = box(1.5, 0.1, 0.16, 0x0f766e, 0, 1.42, 0.36, { metalness: 0.3, roughness: 0.3, emissive: 0x22d3ee, emissiveIntensity: 0.35 })
+  g.add(squeegee)
+  const printHead = box(0.38, 0.32, 0.38, 0x334155, 0.62, 1.6, 0.24, { rounded: true, radius: 0.04, metalness: 0.8, roughness: 0.25 })
+  g.add(printHead)
+  g.userData.fx = { squeegee, printHead }
   addScreen(g, 0, 1.05, 0.79, 0.8, 0.4)
   addTransparentHood(g, 1.95, 0.9, 1.25, 0, 1.48, 0)
   for (const dz of [-0.6, 0.6]) {
@@ -837,6 +1108,14 @@ function buildSpiModel(g, color) {
   ringLight.rotation.x = Math.PI / 2
   ringLight.position.set(0, 1.48, 0)
   g.add(ringLight)
+  const laserLine = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 0.025, 0.025),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+  )
+  laserLine.position.set(0, 1.32, 0.08)
+  laserLine.visible = false
+  g.add(laserLine)
+  g.userData.fx = { laserLine, ringLight }
   addScreen(g, 0.68, 1.05, 0.7, 0.6, 0.38)
   return 2.85
 }
@@ -864,6 +1143,13 @@ function buildMounterModel(g, m, color) {
   }
   g.add(box(0.42, 0.28, 0.42, 0x334155, second ? 0.45 : -0.35, 1.88, 0, { rounded: true, radius: 0.04, metalness: 0.8, roughness: 0.25 }))
   g.add(box(0.05, 0.32, 0.05, 0x94a3b8, second ? 0.45 : -0.35, 1.62, 0, { metalness: 0.9, roughness: 0.2 }))
+  const nozzle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.09, 0.28, 12),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+  )
+  nozzle.position.set(second ? 0.45 : -0.35, 1.58, 0)
+  g.add(nozzle)
+  g.userData.fx = { nozzle }
   // 塔灯
   for (let i = 0; i < 3; i++) {
     const lamp = new THREE.Mesh(
@@ -884,6 +1170,18 @@ function buildReflowModel(g, color) {
     g.add(box(0.06, 1.18, 1.58, 0x0f172a, x, 1.05, 0, { metalness: 0.5, roughness: 0.4 }))
     g.add(box(0.02, 1.05, 0.02, 0x22d3ee, x + 0.04, 1.1, 0.8, { metalness: 0, roughness: 1, shadow: false, emissive: 0x22d3ee, emissiveIntensity: 0.8 }))
   }
+  const zoneColors = [0x38bdf8, 0x0ea5e9, 0xfb923c, 0xef4444]
+  const zoneLights = []
+  zoneColors.forEach((c, i) => {
+    const zone = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.85, 0.04),
+      new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.75 })
+    )
+    zone.position.set([-0.7, -0.23, 0.23, 0.7][i], 1.1, 0.81)
+    g.add(zone)
+    zoneLights.push(zone)
+  })
+  g.userData.fx = { zoneLights }
   for (const x of [-0.65, 0, 0.65]) {
     const vent = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.2, 0.35, 12),
@@ -920,6 +1218,14 @@ function buildAoiModel(g, color) {
   ringLight.rotation.x = Math.PI / 2
   ringLight.position.set(0, 1.48, 0)
   g.add(ringLight)
+  const scanLine = new THREE.Mesh(
+    new THREE.BoxGeometry(1.45, 0.022, 0.022),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  )
+  scanLine.position.set(0, 1.35, 0.12)
+  scanLine.visible = false
+  g.add(scanLine)
+  g.userData.fx = { scanLine, ringLight }
   addTransparentHood(g, 1.75, 0.78, 1.14, 0, 1.42, 0)
   addScreen(g, -0.72, 1.05, 0.68, 0.55, 0.36)
   return 2.75
@@ -1159,23 +1465,14 @@ function animate() {
   if (controls) controls.update()
 
   if (!paused.value) {
-    // 传送带在制品
-    for (const b of wipBoxes) {
-      b.position.x += dt * 0.55
-      if (b.position.x > 13.5) b.position.x = -13.5
-    }
+    // 托盘式 PCBA 流动 + 工位停留 + 不良分流
+    updateTrays(dt)
+    animateStationEffects(dt, t)
 
-    // 不良板：从主线分流到返修区，停留后再回到主线
-    if (defectPcb && defectPath) {
-      defectPcb.userData.t = (defectPcb.userData.t + dt * 0.075) % 1
-      const t = defectPcb.userData.t
-      let u
-      if (t < 0.45) u = t / 0.45
-      else if (t < 0.7) u = 1
-      else u = 1 - (t - 0.7) / 0.3
-      const p = defectPath.getPointAt(Math.max(0, Math.min(1, u)))
-      defectPcb.position.copy(p)
-      defectPcb.position.y = 0.58
+    // 输送带边缘流动光带
+    for (const light of flowLights) {
+      light.position.x += dt * 1.8
+      if (light.position.x > 13.5) light.position.x = -13.5
     }
 
     // AGV 沿路线移动
@@ -1218,6 +1515,12 @@ onMounted(() => {
 watch(() => props.machines, () => {
   if (!scene) return
   buildMachines()
+  buildTrays()
+}, { deep: true })
+
+watch(() => props.defects, () => {
+  if (!scene) return
+  buildTrays()
 }, { deep: true })
 
 onBeforeUnmount(() => {
@@ -1289,6 +1592,7 @@ onBeforeUnmount(() => {
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .hud-left, .hud-right {
   position: absolute; top: 64px; z-index: 5; pointer-events: none;
+  max-height: calc(100% - 78px); overflow-y: auto;
   background: linear-gradient(180deg, rgba(2, 12, 27, .86), rgba(2, 8, 18, .7));
   border: 1px solid rgba(34, 211, 238, .22);
   border-radius: 10px; padding: 10px 12px;
@@ -1337,6 +1641,19 @@ onBeforeUnmount(() => {
 }
 .hud-alert i { width: 6px; height: 6px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
 .hud-alert:hover { color: #fecdd3; }
+.hud-bottom-alerts {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; z-index: 6;
+  max-width: 66%; overflow: hidden; pointer-events: none;
+  background: rgba(2, 6, 23, .72); border: 1px solid rgba(248, 113, 113, .2);
+  border-radius: 999px; padding: 5px 10px; backdrop-filter: blur(6px);
+  font-size: 10px; white-space: nowrap;
+}
+.hud-alert-title { color: #94a3b8; font-weight: 700; }
+.hud-bottom-alert { display: inline-flex; align-items: center; gap: 4px; }
+.hud-bottom-alert i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.hud-bottom-alert.danger { color: #fca5a5; }
+.hud-bottom-alert.warn { color: #fcd34d; }
 .scene-legend { z-index: 6; }
 .legend-route { margin-left: 4px; }
 .legend-hint { color: #64748b; margin-left: 8px; }
