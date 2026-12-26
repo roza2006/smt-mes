@@ -30,7 +30,7 @@
           <el-tag size="small" effect="plain">SMT-1 线</el-tag>
         </div>
       </template>
-      <SmtLine3D :machines="equipment" :kpis="kpis" :work-orders="workOrders" />
+      <SmtLine3D :machines="equipment" :kpis="kpis" :work-orders="workOrders" :defects="defects" />
     </el-card>
 
     <div class="dash-row">

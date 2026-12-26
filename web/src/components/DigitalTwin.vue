@@ -4,6 +4,7 @@
       :machines="equipment"
       :kpis="kpis"
       :work-orders="workOrders"
+      :defects="defects"
       standalone
       @back="$emit('back')"
     />
@@ -21,6 +22,7 @@ const overview = ref({})
 const kpis = computed(() => overview.value.kpis || {})
 const equipment = computed(() => overview.value.equipment || [])
 const workOrders = computed(() => overview.value.workOrders || [])
+const defects = computed(() => overview.value.defects || [])
 
 onMounted(async () => {
   const { data } = await getDashboard()

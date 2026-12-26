@@ -87,6 +87,12 @@ public class DashboardController {
         kpis.put("alarmEquipment", alarm);
         kpis.put("openDefects", openDefects);
         kpis.put("workOrderCount", workOrders.size());
+        kpis.put("wip", Math.max(0, planQty - doneQty));
+        double oee = equipment.isEmpty() ? 0
+                : (running * 1.0 / equipment.size())
+                * (planQty == 0 ? 0 : doneQty * 1.0 / planQty)
+                * (avgFpy / 100.0) * 100.0;
+        kpis.put("oee", BigDecimal.valueOf(oee).setScale(2, RoundingMode.HALF_UP));
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("equipment", equipment);

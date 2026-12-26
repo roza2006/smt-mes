@@ -10,6 +10,14 @@
           <div class="hud-sub">PCBA 质量追溯 · 实时态势</div>
         </div>
       </div>
+      <div class="hud-presets">
+        <button @click="focusPreset('overview')">总览</button>
+        <button @click="focusPreset('smt')">SMT 线</button>
+        <button @click="focusPreset('reflow')">回流焊</button>
+        <button @click="focusPreset('aoi')">AOI</button>
+        <button @click="focusPreset('rework')">返修区</button>
+        <button @click="togglePause">{{ paused ? '继续' : '暂停' }}</button>
+      </div>
       <div class="hud-live">
         <span class="live-dot"></span> LIVE · {{ now }}
         <button v-if="standalone" class="hud-fullscreen" @click="$emit('back')">返回管理端</button>
@@ -53,6 +61,14 @@
           <div class="hud-kpi-label">待处理异常</div>
           <div class="hud-kpi-value danger">{{ kpis.openDefects || 0 }}</div>
         </div>
+        <div>
+          <div class="hud-kpi-label">OEE</div>
+          <div class="hud-kpi-value">{{ kpis.oee || 0 }}<small>%</small></div>
+        </div>
+        <div>
+          <div class="hud-kpi-label">在制品 WIP</div>
+          <div class="hud-kpi-value">{{ kpis.wip || 0 }}</div>
+        </div>
       </div>
 
       <div v-if="activeWorkOrder" class="hud-wo">
@@ -62,6 +78,31 @@
         </div>
         <div class="hud-wo-bar"><span :style="{ width: percent(activeWorkOrder) + '%' }"></span></div>
         <div class="hud-wo-sub">{{ activeWorkOrder.doneQty }}/{{ activeWorkOrder.planQty }} · FPY {{ activeWorkOrder.fpy }}%</div>
+      </div>
+
+      <div class="hud-sub-section">
+        <div class="hud-sub-title">FPY 趋势</div>
+        <svg class="hud-trend" viewBox="0 0 210 46" preserveAspectRatio="none">
+          <polyline :points="fpyPoints" fill="none" stroke="#22d3ee" stroke-width="2" />
+          <polyline :points="fpyPoints" fill="none" stroke="#22d3ee" stroke-width="6" stroke-opacity="0.18" />
+        </svg>
+      </div>
+
+      <div class="hud-sub-section">
+        <div class="hud-sub-title">不良分类</div>
+        <div v-for="d in defectStats" :key="d.name" class="hud-defect-row">
+          <span>{{ d.name }}</span>
+          <div class="hud-bar"><i :style="{ width: (d.value / maxDefect * 100) + '%' }"></i></div>
+          <b>{{ d.value }}</b>
+        </div>
+      </div>
+
+      <div v-if="alertDefects.length" class="hud-sub-section">
+        <div class="hud-sub-title">质量告警 · 点击定位</div>
+        <div v-for="d in alertDefects" :key="d.id || (d.boardSn + d.defectType)" class="hud-alert" @click="focusDefect(d)">
+          <i></i>
+          <span>{{ d.defectType }} · {{ d.boardSn }}</span>
+        </div>
       </div>
     </div>
 
@@ -104,6 +145,7 @@ const props = defineProps({
   machines: { type: Array, default: () => [] },
   kpis: { type: Object, default: () => ({}) },
   workOrders: { type: Array, default: () => [] },
+  defects: { type: Array, default: () => [] },
   standalone: { type: Boolean, default: false }
 })
 const emit = defineEmits(['select', 'back'])
@@ -111,6 +153,7 @@ const emit = defineEmits(['select', 'back'])
 const container = ref(null)
 const wrap = ref(null)
 const selected = ref(null)
+const paused = ref(false)
 const now = ref(new Date().toLocaleTimeString('zh-CN', { hour12: false }))
 
 let scene
@@ -130,12 +173,35 @@ let wipBoxes = []
 let agvs = []
 let robotJoints = []
 let particles
+let defectPcb
+let defectPath
 
 const statusTextMap = { RUNNING: '运行', ALARM: '报警', IDLE: '待机', MAINTENANCE: '维修' }
 const statusColorMap = { RUNNING: 0x22c55e, ALARM: 0xef4444, IDLE: 0xf59e0b, MAINTENANCE: 0x94a3b8 }
 const statusCssMap = { RUNNING: '#22c55e', ALARM: '#ef4444', IDLE: '#f59e0b', MAINTENANCE: '#94a3b8' }
 
 const activeWorkOrder = computed(() => (props.workOrders || []).find(o => o.status === '生产中') || (props.workOrders || [])[0])
+const defectStats = computed(() => {
+  const map = {}
+  for (const d of props.defects || []) {
+    map[d.defectType] = (map[d.defectType] || 0) + 1
+  }
+  return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, value]) => ({ name, value }))
+})
+const maxDefect = computed(() => Math.max(1, ...defectStats.value.map(x => x.value)))
+const alertDefects = computed(() => (props.defects || []).filter(d => d.status !== '已关闭' && d.status !== '已返修').slice(0, 3))
+const fpyPoints = computed(() => {
+  const rows = (props.workOrders || []).filter(o => Number(o.fpy) > 0).slice().reverse()
+  if (rows.length === 0) return ''
+  const values = rows.map(o => Number(o.fpy))
+  const min = Math.min(...values) - 1
+  const max = Math.max(...values) + 1
+  return values.map((v, i) => {
+    const x = rows.length === 1 ? 105 : 6 + i * (198 / (rows.length - 1))
+    const y = 40 - ((v - min) / Math.max(1, max - min)) * 32
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  }).join(' ')
+})
 
 function statusText(s) { return statusTextMap[s] || s || '-' }
 function statusColorCss(s) { return statusCssMap[s] || '#94a3b8' }
@@ -177,6 +243,36 @@ function resetView() {
   controls.target.set(0, 0.4, 0)
   controls.update()
   selected.value = null
+}
+
+function focusPreset(name) {
+  if (!controls || !camera) return
+  const presets = {
+    overview: { target: [0, 0.4, 0], zoom: 1 },
+    smt: { target: [0, 1, 0], zoom: 1.7 },
+    reflow: { target: [3, 1, 0], zoom: 2.6 },
+    aoi: { target: [6.2, 1, 0], zoom: 2.6 },
+    rework: { target: [9.4, 1, 3.2], zoom: 2.6 }
+  }
+  const p = presets[name] || presets.overview
+  controls.target.set(p.target[0], p.target[1], p.target[2])
+  camera.zoom = p.zoom
+  camera.updateProjectionMatrix()
+  controls.update()
+  selected.value = null
+}
+
+function togglePause() {
+  paused.value = !paused.value
+}
+
+function focusDefect(d) {
+  focusPreset('aoi')
+  const machine = (props.machines || []).find(m => m.code === 'EQ-AOI-01')
+  if (machine) {
+    selected.value = machine
+    emit('select', machine)
+  }
 }
 
 function initScene() {
@@ -271,6 +367,7 @@ function initScene() {
   buildFloor()
   buildWarehouse()
   buildConveyor()
+  buildReworkArea()
   buildRobots()
   buildMachines()
   buildAgvs()
@@ -469,6 +566,96 @@ function createPcb() {
   led.position.set(0.18, 0.045, -0.04)
   g.add(led)
   return g
+}
+
+function buildReworkArea() {
+  // 返修支路：主线 → 返修工位
+  const start = new THREE.Vector3(7.8, 0.42, 1.35)
+  const end = new THREE.Vector3(9.2, 0.42, 3.2)
+  const mid = start.clone().add(end).multiplyScalar(0.5)
+  const len = start.distanceTo(end)
+  const angle = Math.atan2(end.x - start.x, end.z - start.z)
+
+  const belt = box(0.95, 0.1, len, 0x0f172a, mid.x, 0.4, mid.z, {
+    metalness: 0.6, roughness: 0.4, rotation: { y: angle }
+  })
+  scene.add(belt)
+  const glow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.02, len - 0.25),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  )
+  glow.position.set(mid.x, 0.48, mid.z)
+  glow.rotation.y = angle
+  scene.add(glow)
+
+  // 支路滚筒
+  for (let i = 0; i < 5; i++) {
+    const p = start.clone().lerp(end, (i + 0.5) / 5)
+    const roller = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.05, 0.05, 0.82, 8),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.3 })
+    )
+    roller.rotation.z = Math.PI / 2
+    roller.rotation.y = angle
+    roller.position.set(p.x, 0.44, p.z)
+    scene.add(roller)
+  }
+
+  // 返修工位
+  const x = 9.4
+  const z = 3.25
+  scene.add(box(2.25, 0.18, 1.45, 0x3b1f1f, x, 0.12, z, {
+    metalness: 0.5, roughness: 0.35, emissive: 0xef4444, emissiveIntensity: 0.25
+  }))
+  scene.add(box(2.0, 0.75, 1.25, 0x1f2937, x, 0.55, z, { rounded: true, radius: 0.06, metalness: 0.6, roughness: 0.35 }))
+  for (const dx of [-0.55, 0.55]) {
+    scene.add(box(0.65, 0.4, 0.06, 0x06121f, x + dx, 1.22, z + 0.25, {
+      metalness: 0.2, roughness: 0.2, emissive: 0x7f1d1d, emissiveIntensity: 0.9
+    }))
+    scene.add(box(0.55, 0.3, 0.02, 0x2a1111, x + dx, 1.22, z + 0.29, { metalness: 0.1, roughness: 0.3 }))
+  }
+  scene.add(box(0.85, 0.16, 0.5, 0x7f1d1d, x + 0.45, 0.98, z - 0.1, {
+    rounded: true, radius: 0.03, metalness: 0.35, roughness: 0.4, emissive: 0xef4444, emissiveIntensity: 0.25
+  }))
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.6 })
+  )
+  beacon.position.set(x - 0.95, 1.65, z - 0.35)
+  scene.add(beacon)
+
+  const labelDiv = document.createElement('div')
+  labelDiv.className = 'area-label rework-label'
+  labelDiv.textContent = '返修区 / REWORK'
+  const label = new CSS2DObject(labelDiv)
+  label.position.set(x, 2.3, z)
+  scene.add(label)
+
+  // 不良板：主线 → 支路 → 返修工位 → 返回主线
+  defectPath = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(7.8, 0.58, 1.47),
+    new THREE.Vector3(8.1, 0.58, 2.05),
+    new THREE.Vector3(8.7, 0.58, 2.7),
+    new THREE.Vector3(9.2, 0.58, 3.2)
+  ])
+  defectPcb = createPcb()
+  const board = defectPcb.children[0]
+  if (board && board.material) {
+    board.material.color.set(0x7f1d1d)
+    board.material.emissive = new THREE.Color(0xef4444)
+    board.material.emissiveIntensity = 0.25
+  }
+  defectPcb.add(box(0.13, 0.03, 0.13, 0xef4444, 0, 0.05, 0.12, {
+    metalness: 0.1, roughness: 0.4, emissive: 0xef4444, emissiveIntensity: 1.2, shadow: false
+  }))
+  const tagDiv = document.createElement('div')
+  tagDiv.className = 'agv-label rework-tag'
+  tagDiv.textContent = '不良板 → 返修'
+  const tag = new CSS2DObject(tagDiv)
+  tag.position.set(0, 0.55, 0)
+  defectPcb.add(tag)
+  defectPcb.userData.t = 0
+  scene.add(defectPcb)
 }
 
 function createRobot(x, z, color = 0x38bdf8) {
@@ -852,27 +1039,63 @@ function buildAgvs() {
   if (!curve) return
   for (let i = 0; i < 2; i++) {
     const g = new THREE.Group()
-    const body = box(1.15, 0.28, 0.78, 0x0f172a, 0, 0.28, 0, { rounded: true, radius: 0.05, metalness: 0.7, roughness: 0.25 })
+    // 底盘
+    const body = box(1.25, 0.3, 0.86, 0x172033, 0, 0.3, 0, { rounded: true, radius: 0.06, metalness: 0.75, roughness: 0.28 })
     g.add(body)
-    const top = box(0.75, 0.14, 0.52, 0x0e7490, 0, 0.49, 0, { rounded: true, radius: 0.04, emissive: 0x22d3ee, emissiveIntensity: 0.7 })
-    g.add(top)
-    for (const wx of [-0.35, 0.35]) {
-      for (const wz of [-0.42, 0.42]) {
+    g.add(box(1.12, 0.08, 0.76, 0x0e7490, 0, 0.49, 0, { rounded: true, radius: 0.04, emissive: 0x22d3ee, emissiveIntensity: 0.25 }))
+    // 轮子
+    for (const wx of [-0.42, 0.42]) {
+      for (const wz of [-0.36, 0.36]) {
         const wheel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12),
+          new THREE.CylinderGeometry(0.15, 0.15, 0.1, 14),
           new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.6, roughness: 0.4 })
         )
-        wheel.rotation.x = Math.PI / 2
-        wheel.position.set(wx, 0.12, wz)
+        wheel.rotation.z = Math.PI / 2
+        wheel.position.set(wx, 0.16, wz)
         g.add(wheel)
       }
     }
+    // 顶部滚筒 / 载货平台
+    for (const z of [-0.22, 0, 0.22]) {
+      const roller = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 0.82, 8),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+      )
+      roller.rotation.x = Math.PI / 2
+      roller.position.set(0, 0.57, z)
+      g.add(roller)
+    }
+    // 载具：一台 AGV 带料箱，一台带空托盘
+    if (i === 0) {
+      g.add(box(0.68, 0.32, 0.56, 0x0e7490, 0, 0.76, 0, { rounded: true, radius: 0.04, metalness: 0.35, roughness: 0.45, emissive: 0x0e7490, emissiveIntensity: 0.12 }))
+      g.add(box(0.5, 0.1, 0.42, 0x22445c, 0, 0.95, 0, { metalness: 0.3, roughness: 0.45 }))
+    } else {
+      g.add(box(0.78, 0.1, 0.62, 0x334155, 0, 0.66, 0, { metalness: 0.6, roughness: 0.4 }))
+      g.add(box(0.58, 0.22, 0.46, 0x475569, 0, 0.82, 0, { metalness: 0.35, roughness: 0.5 }))
+    }
+    // 激光雷达 / 避障传感器
+    const lidar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.09, 0.12, 14),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.2, emissive: 0x22d3ee, emissiveIntensity: 0.4 })
+    )
+    lidar.position.set(0, 0.68, 0.36)
+    g.add(lidar)
+    g.add(box(0.02, 0.04, 0.6, 0x22d3ee, 0.67, 0.32, 0, { metalness: 0.1, roughness: 0.5, emissive: 0x22d3ee, emissiveIntensity: 0.9, shadow: false }))
+    g.add(box(0.02, 0.04, 0.6, 0x22d3ee, -0.67, 0.32, 0, { metalness: 0.1, roughness: 0.5, emissive: 0x22d3ee, emissiveIntensity: 0.9, shadow: false }))
     const beacon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 12, 12),
+      new THREE.SphereGeometry(0.07, 12, 12),
       new THREE.MeshBasicMaterial({ color: i === 0 ? 0x22d3ee : 0xf59e0b })
     )
-    beacon.position.set(0, 0.62, 0)
+    beacon.position.set(0, 0.78, -0.34)
     g.add(beacon)
+
+    const div = document.createElement('div')
+    div.className = 'agv-label'
+    div.textContent = i === 0 ? 'AGV-01 · 送料' : 'AGV-02 · 空托盘'
+    const label = new CSS2DObject(div)
+    label.position.set(0, 1.35, 0)
+    g.add(label)
+
     g.userData.t = i * 0.42
     g.userData.speed = i === 0 ? 0.0009 : 0.0007
     scene.add(g)
@@ -935,35 +1158,50 @@ function animate() {
 
   if (controls) controls.update()
 
-  // 传送带在制品
-  for (const b of wipBoxes) {
-    b.position.x += dt * 0.55
-    if (b.position.x > 13.5) b.position.x = -13.5
-  }
-
-  // AGV 沿路线移动
-  const curve = scene.userData.routeCurve
-  if (curve) {
-    for (const agv of agvs) {
-      agv.userData.t = (agv.userData.t + agv.userData.speed) % 1
-      const p = curve.getPointAt(agv.userData.t)
-      const tan = curve.getTangentAt(agv.userData.t)
-      agv.position.copy(p)
-      agv.position.y = 0.06
-      agv.rotation.y = Math.atan2(tan.x, tan.z)
+  if (!paused.value) {
+    // 传送带在制品
+    for (const b of wipBoxes) {
+      b.position.x += dt * 0.55
+      if (b.position.x > 13.5) b.position.x = -13.5
     }
-  }
 
-  // 机械臂缓慢摆动
-  for (const robot of robotJoints) {
-    const j1 = robot.userData.joint1
-    const j2 = robot.userData.joint2
-    if (j1) j1.rotation.y = Math.sin(t * 0.35 + robot.userData.phase) * 0.35
-    if (j2) j2.rotation.z = Math.sin(t * 0.5 + robot.userData.phase) * 0.28
-  }
+    // 不良板：从主线分流到返修区，停留后再回到主线
+    if (defectPcb && defectPath) {
+      defectPcb.userData.t = (defectPcb.userData.t + dt * 0.075) % 1
+      const t = defectPcb.userData.t
+      let u
+      if (t < 0.45) u = t / 0.45
+      else if (t < 0.7) u = 1
+      else u = 1 - (t - 0.7) / 0.3
+      const p = defectPath.getPointAt(Math.max(0, Math.min(1, u)))
+      defectPcb.position.copy(p)
+      defectPcb.position.y = 0.58
+    }
 
-  // 粒子轻微漂浮
-  if (particles) particles.rotation.y = t * 0.005
+    // AGV 沿路线移动
+    const curve = scene.userData.routeCurve
+    if (curve) {
+      for (const agv of agvs) {
+        agv.userData.t = (agv.userData.t + agv.userData.speed) % 1
+        const p = curve.getPointAt(agv.userData.t)
+        const tan = curve.getTangentAt(agv.userData.t)
+        agv.position.copy(p)
+        agv.position.y = 0.06
+        agv.rotation.y = Math.atan2(tan.x, tan.z)
+      }
+    }
+
+    // 机械臂缓慢摆动
+    for (const robot of robotJoints) {
+      const j1 = robot.userData.joint1
+      const j2 = robot.userData.joint2
+      if (j1) j1.rotation.y = Math.sin(t * 0.35 + robot.userData.phase) * 0.35
+      if (j2) j2.rotation.z = Math.sin(t * 0.5 + robot.userData.phase) * 0.28
+    }
+
+    // 粒子轻微漂浮
+    if (particles) particles.rotation.y = t * 0.005
+  }
 
   if (composer) composer.render()
   if (labelRenderer) labelRenderer.render(scene, camera)
@@ -1014,6 +1252,17 @@ onBeforeUnmount(() => {
   pointer-events: none; z-index: 5;
 }
 .hud-brand { display: flex; gap: 10px; align-items: center; }
+.hud-presets {
+  display: flex; gap: 6px; align-items: center; pointer-events: none;
+  background: rgba(2, 6, 23, .55); border: 1px solid rgba(34, 211, 238, .18);
+  border-radius: 999px; padding: 5px 7px; backdrop-filter: blur(6px);
+}
+.hud-presets button {
+  pointer-events: auto; cursor: pointer; border: 1px solid rgba(34, 211, 238, .22);
+  background: rgba(8, 47, 73, .55); color: #a5f3fc; border-radius: 999px;
+  padding: 4px 9px; font-size: 10px; white-space: nowrap;
+}
+.hud-presets button:hover { background: rgba(34, 211, 238, .18); }
 .hud-logo {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
   background: linear-gradient(135deg, #22d3ee, #0e7490); color: #04111f; font-weight: 900; font-size: 18px;
@@ -1075,13 +1324,26 @@ onBeforeUnmount(() => {
 .hud-wo-bar { height: 5px; background: rgba(148, 163, 184, .18); border-radius: 99px; overflow: hidden; margin: 7px 0 5px; }
 .hud-wo-bar span { display: block; height: 100%; background: linear-gradient(90deg, #22d3ee, #0ea5e9); box-shadow: 0 0 12px #22d3ee; }
 .hud-wo-sub { color: #94a3b8; font-size: 10px; }
+.hud-sub-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(34, 211, 238, .16); }
+.hud-sub-title { color: #67e8f9; font-size: 10px; font-weight: 700; letter-spacing: .8px; margin-bottom: 7px; }
+.hud-trend { width: 100%; height: 46px; display: block; }
+.hud-defect-row { display: grid; grid-template-columns: 46px 1fr 16px; gap: 6px; align-items: center; color: #94a3b8; font-size: 10px; margin-top: 5px; }
+.hud-defect-row b { color: #e2e8f0; font-size: 10px; text-align: right; }
+.hud-bar { height: 4px; background: rgba(148, 163, 184, .16); border-radius: 99px; overflow: hidden; }
+.hud-bar i { display: block; height: 100%; background: linear-gradient(90deg, #0ea5e9, #22d3ee); box-shadow: 0 0 8px #22d3ee; }
+.hud-alert {
+  display: flex; align-items: center; gap: 6px; margin-top: 5px;
+  color: #fda4af; font-size: 10px; cursor: pointer; pointer-events: auto;
+}
+.hud-alert i { width: 6px; height: 6px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.hud-alert:hover { color: #fecdd3; }
 .scene-legend { z-index: 6; }
 .legend-route { margin-left: 4px; }
 .legend-hint { color: #64748b; margin-left: 8px; }
 .legend-line { display: inline-block; width: 18px; height: 2px; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; margin-right: 5px; vertical-align: middle; }
 .machine-card { z-index: 8; top: auto; bottom: 52px; left: 50%; right: auto; transform: translateX(-50%); width: 270px; }
 @media (max-width: 1100px) {
-  .hud-left, .hud-right { display: none; }
+  .hud-left, .hud-right, .hud-presets { display: none; }
   .scene-wrap { height: 520px; }
 }
 </style>
