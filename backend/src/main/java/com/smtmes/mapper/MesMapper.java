@@ -82,6 +82,29 @@ public interface MesMapper {
     @Select("select * from board_material where board_sn = #{sn} order by id")
     List<Map<String, Object>> boardMaterials(@Param("sn") String sn);
 
+    @Select("select * from board where work_order_id = #{workOrderId} order by id")
+    List<Map<String, Object>> boardsByWorkOrder(@Param("workOrderId") Long workOrderId);
+
+    @Select("select * from material_setup where work_order_id = #{workOrderId} and check_result = '通过' order by setup_time, id")
+    List<Map<String, Object>> passedMaterialSetupsByOrder(@Param("workOrderId") Long workOrderId);
+
+    @Select("select count(*) from board_material where board_sn = #{boardSn} and position = #{position}")
+    int countBoardMaterialAtPosition(@Param("boardSn") String boardSn, @Param("position") String position);
+
+    @Insert("insert into board_material(board_sn, batch_no, material_name, position) " +
+            "values(#{boardSn}, #{batchNo}, #{materialName}, #{position})")
+    int insertBoardMaterial(@Param("boardSn") String boardSn,
+                            @Param("batchNo") String batchNo,
+                            @Param("materialName") String materialName,
+                            @Param("position") String position);
+
+    @Select("select b.board_sn from board b where b.work_order_id = #{workOrderId} " +
+            "and not exists (select 1 from trace_event t where t.board_sn = b.board_sn and t.event_type = #{eventType}) " +
+            "order by b.id limit #{limit}")
+    List<String> boardsWithoutEvent(@Param("workOrderId") Long workOrderId,
+                                    @Param("eventType") String eventType,
+                                    @Param("limit") int limit);
+
     @Select("select * from trace_event where board_sn = #{sn} order by event_time, id")
     List<Map<String, Object>> traceEvents(@Param("sn") String sn);
 

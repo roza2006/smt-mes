@@ -3,6 +3,7 @@ package com.smtmes.controller;
 import com.smtmes.auth.AuthContext;
 import com.smtmes.mapper.MesMapper;
 import com.smtmes.service.RealtimeHub;
+import com.smtmes.service.TraceService;
 import com.smtmes.util.CamelCase;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,10 +23,12 @@ import java.util.Map;
 public class BoardController {
     private final MesMapper mapper;
     private final RealtimeHub hub;
+    private final TraceService traceService;
 
-    public BoardController(MesMapper mapper, RealtimeHub hub) {
+    public BoardController(MesMapper mapper, RealtimeHub hub, TraceService traceService) {
         this.mapper = mapper;
         this.hub = hub;
+        this.traceService = traceService;
     }
 
     @GetMapping
@@ -79,6 +82,7 @@ public class BoardController {
         }
         mapper.insertTrace(boardSn, "CREATE", "建板建档", workOrderId, "", operator, "",
                 "新建板码", "良品");
+        traceService.inheritMaterialsForBoard(workOrderId, boardSn);
 
         Map<String, Object> board = CamelCase.map(mapper.boardBySn(boardSn));
         board.put("orderNo", order.get("order_no"));

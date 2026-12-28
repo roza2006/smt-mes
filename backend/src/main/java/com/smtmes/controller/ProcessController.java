@@ -3,6 +3,7 @@ package com.smtmes.controller;
 import com.smtmes.auth.AuthContext;
 import com.smtmes.mapper.MesMapper;
 import com.smtmes.service.RealtimeHub;
+import com.smtmes.service.TraceService;
 import com.smtmes.util.CamelCase;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,10 +22,12 @@ import java.util.Map;
 public class ProcessController {
     private final MesMapper mapper;
     private final RealtimeHub hub;
+    private final TraceService traceService;
 
-    public ProcessController(MesMapper mapper, RealtimeHub hub) {
+    public ProcessController(MesMapper mapper, RealtimeHub hub, TraceService traceService) {
         this.mapper = mapper;
         this.hub = hub;
+        this.traceService = traceService;
     }
 
     @GetMapping("/bom/{workOrderId}")
@@ -82,10 +85,14 @@ public class ProcessController {
             return out;
         }
         String expectedBatch = String.valueOf(expected.get("expected_batch_no"));
+        String materialName = expected.get("material_name") == null ? "" : String.valueOf(expected.get("material_name"));
         boolean passed = expectedBatch.equals(batchNo);
         mapper.insertMaterialSetup(workOrderId, equipmentCode, slotNo, batchNo,
-                String.valueOf(expected.get("material_name")), passed ? "通过" : "不通过",
+                materialName, passed ? "通过" : "不通过",
                 operator);
+        if (passed) {
+            traceService.linkMaterialToWorkOrderBoards(workOrderId, equipmentCode, slotNo, batchNo, materialName, operator);
+        }
         out.put("success", true);
         out.put("passed", passed);
         out.put("expectedBatch", expectedBatch);
@@ -139,6 +146,20 @@ public class ProcessController {
             out.put("success", false);
             out.put("message", "工单已完工，不能继续提交首件检验");
             return out;
+        }
+        Map<String, Object> board = mapper.boardBySn(boardSn);
+        if (board == null) {
+            String productName = order.get("product_name") == null ? "PCBA" : String.valueOf(order.get("product_name"));
+            mapper.insertBoard(boardSn, workOrderId, productName);
+            mapper.insertTrace(boardSn, "CREATE", "建板建档", workOrderId, "", inspector, "",
+                    "首件检验自动建档", "良品");
+            traceService.inheritMaterialsForBoard(workOrderId, boardSn);
+        } else if (!String.valueOf(workOrderId).equals(String.valueOf(board.get("work_order_id")))) {
+            out.put("success", false);
+            out.put("message", "该板码不属于当前工单");
+            return out;
+        } else {
+            traceService.inheritMaterialsForBoard(workOrderId, boardSn);
         }
         mapper.insertFirstArticle(workOrderId, boardSn, equipmentCode, result, inspector, remark);
         mapper.insertFirstArticleInspection(boardSn, workOrderId, result,

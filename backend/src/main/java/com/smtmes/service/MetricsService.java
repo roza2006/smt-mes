@@ -20,9 +20,11 @@ import java.util.Map;
 @Service
 public class MetricsService {
     private final MesMapper mapper;
+    private final TraceService traceService;
 
-    public MetricsService(MesMapper mapper) {
+    public MetricsService(MesMapper mapper, TraceService traceService) {
         this.mapper = mapper;
+        this.traceService = traceService;
     }
 
     public void recalculateAll() {
@@ -112,6 +114,7 @@ public class MetricsService {
         adjustPerformance(user.workerNo(), user.displayName(), qty, 0);
         double fpy = recalculateWorkOrderFpy(workOrderId);
 
+        int traceBoards = 0;
         if (selectedStep != null) {
             int oldProgress = intVal(selectedStep.get("progress"));
             int increment = plan > 0 ? (int) Math.ceil(qty * 100D / plan) : 0;
@@ -119,6 +122,7 @@ public class MetricsService {
             String stepStatus = newProgress >= 100 ? "DONE" : "RUNNING";
             mapper.updateWorkOrderStepProgress(workOrderId, selectedStepCode, newProgress, stepStatus);
             mapper.updateWorkOrderCurrentStep(workOrderId, str(selectedStep.get("step_name")));
+            traceBoards = traceService.writeStepEvents(workOrderId, selectedStep, qty, user);
         }
 
         Map<String, Object> out = new LinkedHashMap<>();
@@ -132,6 +136,7 @@ public class MetricsService {
         out.put("workerName", user.displayName());
         out.put("qty", qty);
         out.put("stepCode", selectedStepCode);
+        out.put("traceBoards", traceBoards);
         out.put("workDate", today());
         return out;
     }
