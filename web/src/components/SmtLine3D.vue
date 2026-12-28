@@ -47,31 +47,31 @@
       <div class="hud-panel-title">核心运行指标</div>
       <div class="hud-kpi-grid">
         <div>
-          <div class="hud-kpi-label">计划产量</div>
+          <div class="hud-kpi-label" title="全部工单计划数量合计">计划产量</div>
           <div class="hud-kpi-value">{{ kpis.planQty || 0 }}</div>
         </div>
         <div>
-          <div class="hud-kpi-label">已完成</div>
+          <div class="hud-kpi-label" title="全部工单完成数量合计">已完成</div>
           <div class="hud-kpi-value">{{ kpis.doneQty || 0 }}</div>
         </div>
         <div>
-          <div class="hud-kpi-label">平均 FPY</div>
+          <div class="hud-kpi-label" title="有产出工单 FPY 的简单平均，非产量加权">平均 FPY</div>
           <div class="hud-kpi-value">{{ kpis.avgFpy || 0 }}<small>%</small></div>
         </div>
         <div>
-          <div class="hud-kpi-label">待处理异常</div>
+          <div class="hud-kpi-label" title="未关闭、未返修、未报废的缺陷">未闭环异常</div>
           <div class="hud-kpi-value danger">{{ kpis.openDefects || 0 }}</div>
         </div>
         <div>
-          <div class="hud-kpi-label">OEE</div>
+          <div class="hud-kpi-label" title="演示口径：运行设备占比 × 完成率 × 平均 FPY">OEE</div>
           <div class="hud-kpi-value">{{ kpis.oee || 0 }}<small>%</small></div>
         </div>
         <div>
-          <div class="hud-kpi-label">在制品 WIP</div>
+          <div class="hud-kpi-label" title="演示口径：计划量 - 完成量">剩余计划量</div>
           <div class="hud-kpi-value">{{ kpis.wip || 0 }}</div>
         </div>
         <div>
-          <div class="hud-kpi-label">不良数量</div>
+          <div class="hud-kpi-label" title="全部缺陷记录数（含已关闭）">缺陷记录</div>
           <div class="hud-kpi-value danger">{{ (defects || []).length }}</div>
         </div>
       </div>
@@ -241,7 +241,7 @@ const defectStats = computed(() => {
   return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, value]) => ({ name, value }))
 })
 const maxDefect = computed(() => Math.max(1, ...defectStats.value.map(x => x.value)))
-const alertDefects = computed(() => (props.defects || []).filter(d => d.status !== '已关闭' && d.status !== '已返修').slice(0, 3))
+const alertDefects = computed(() => (props.defects || []).filter(d => d.status !== '已关闭' && d.status !== '已返修' && d.status !== '已报废').slice(0, 3))
 const fpyPoints = computed(() => {
   const rows = (props.workOrders || []).filter(o => Number(o.fpy) > 0).slice().reverse()
   if (rows.length === 0) return ''

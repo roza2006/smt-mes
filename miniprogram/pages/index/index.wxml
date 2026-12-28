@@ -1,6 +1,7 @@
 <view class="container">
   <view class="hero">
     <view class="hero-title">SMT 现场执行端</view>
+    <view class="hero-sub" wx:if="{{currentUser}}">当前员工：{{currentUser.displayName}} · {{currentUser.workerNo}}</view>
     <view class="hero-sub">扫码追溯 · 缺陷上报 · 工单查看\n扫码或输入板码，查看这块 PCBA 的全链路生产履历</view>
   </view>
 
@@ -26,7 +27,7 @@
       <text class="tag tag-green">{{workOrders.length}} 个</text>
     </view>
     <view class="row">
-      <text class="muted">待处理质量异常</text>
+      <text class="muted">未闭环质量异常</text>
       <text class="tag tag-red">{{pendingDefects.length}} 条</text>
     </view>
   </view>

@@ -18,6 +18,9 @@ Page({
   },
 
   onShow() {
+    const user = api.getUser() || {}
+    const name = user.displayName || '现场员工'
+    this.setData({ operator: name, inspector: name })
     this.loadOrders()
   },
 
@@ -60,11 +63,9 @@ Page({
   },
 
   onActualBatchInput(e) { this.setData({ actualBatch: e.detail.value }) },
-  onOperatorInput(e) { this.setData({ operator: e.detail.value }) },
   onBoardInput(e) { this.setData({ boardSn: e.detail.value }) },
   onFirstEquipmentInput(e) { this.setData({ firstEquipment: e.detail.value }) },
   onFirstResultChange(e) { this.setData({ firstResultIndex: Number(e.detail.value) }) },
-  onInspectorInput(e) { this.setData({ inspector: e.detail.value }) },
 
   async checkMaterial() {
     const item = this.data.bomItems[this.data.bomIndex]
@@ -74,8 +75,7 @@ Page({
         workOrderId: this.data.orders[this.data.orderIndex].id,
         equipmentCode: item.equipmentCode,
         slotNo: item.slotNo,
-        batchNo: this.data.actualBatch,
-        operator: this.data.operator
+        batchNo: this.data.actualBatch
       })
       this.setData({ materialResult: data })
     } catch (e) {
@@ -90,7 +90,6 @@ Page({
         boardSn: this.data.boardSn,
         equipmentCode: this.data.firstEquipment,
         result: this.data.firstResults[this.data.firstResultIndex],
-        inspector: this.data.inspector,
         remark: '小程序首件检验'
       })
       this.setData({ firstMessage: data.message || '' })

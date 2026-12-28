@@ -83,6 +83,48 @@ public class QualityController {
             fpyByOrder.add(m);
         }
 
+        List<Map<String, Object>> spc = new ArrayList<>();
+        Map<String, List<Double>> valuesByParam = new LinkedHashMap<>();
+        Map<String, double[]> limitsByParam = new LinkedHashMap<>();
+        for (Map<String, Object> p : qualityParams) {
+            String name = String.valueOf(p.get("paramName"));
+            double value = number(p.get("paramValue"));
+            valuesByParam.computeIfAbsent(name, k -> new ArrayList<>()).add(value);
+            limitsByParam.computeIfAbsent(name, k -> new double[]{
+                    number(p.get("standardMin")), number(p.get("standardMax"))
+            });
+        }
+        for (Map.Entry<String, List<Double>> entry : valuesByParam.entrySet()) {
+            List<Double> values = entry.getValue();
+            if (values.isEmpty()) {
+                continue;
+            }
+            double mean = values.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+            double variance = 0;
+            for (double v : values) {
+                variance += (v - mean) * (v - mean);
+            }
+            double sigma = values.size() > 1 ? Math.sqrt(variance / (values.size() - 1)) : 0;
+            double[] limits = limitsByParam.getOrDefault(entry.getKey(), new double[]{0, 0});
+            double lsl = limits[0];
+            double usl = limits[1];
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("paramName", entry.getKey());
+            row.put("sampleCount", values.size());
+            row.put("mean", round(mean));
+            row.put("sigma", round(sigma));
+            row.put("lsl", round(lsl));
+            row.put("usl", round(usl));
+            if (sigma > 0) {
+                row.put("cp", round((usl - lsl) / (6 * sigma)));
+                row.put("cpk", round(Math.min((usl - mean) / (3 * sigma), (mean - lsl) / (3 * sigma))));
+            } else {
+                row.put("cp", null);
+                row.put("cpk", null);
+            }
+            spc.add(row);
+        }
+
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("inspectionTotal", pass + fail);
         out.put("inspectionPass", pass);
@@ -93,8 +135,22 @@ public class QualityController {
         out.put("fpyByOrder", fpyByOrder);
         out.put("performance", performance);
         out.put("qualityParams", qualityParams);
+        out.put("spc", spc);
         out.put("defects", defects);
         out.put("inspections", inspections);
         return out;
+    }
+
+    private static double number(Object value) {
+        if (value == null) return 0;
+        try {
+            return Double.parseDouble(String.valueOf(value));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static BigDecimal round(double value) {
+        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
     }
 }

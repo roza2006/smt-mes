@@ -13,6 +13,7 @@
     <view style="height:10rpx;background:#e5e7eb;border-radius:99rpx;overflow:hidden;margin-top:8rpx">
       <view style="height:100%;background:#14b8a6;width:{{item.planQty > 0 ? (item.doneQty / item.planQty * 100) : 0}}%"></view>
     </view>
+    <view wx:if="{{item.status === '生产中' && canReport}}" class="btn-primary" style="margin-top:14rpx" bindtap="reportOrder" data-id="{{item.id}}">工单报工</view>
   </view>
   <view class="card" wx:if="{{!loading && orders.length === 0}}">
     <view class="muted">暂无工单</view>

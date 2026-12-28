@@ -50,7 +50,8 @@ public class DashboardController {
         }
         long running = equipment.stream().filter(e -> "RUNNING".equals(e.get("status"))).count();
         long alarm = equipment.stream().filter(e -> "ALARM".equals(e.get("status"))).count();
-        long openDefects = defects.stream().filter(d -> !"已关闭".equals(d.get("status")) && !"已返修".equals(d.get("status"))).count();
+        long openDefects = defects.stream().filter(d -> !"已关闭".equals(d.get("status"))
+                && !"已返修".equals(d.get("status")) && !"已报废".equals(d.get("status"))).count();
         double avgFpy = fpyCount == 0 ? 0 : fpySum / fpyCount;
 
         List<Map<String, Object>> alerts = new ArrayList<>();
@@ -67,7 +68,7 @@ public class DashboardController {
         }
         for (Map<String, Object> d : defects) {
             if (alerts.size() >= 8) break;
-            if ("已返修".equals(d.get("status")) || "已关闭".equals(d.get("status"))) {
+            if ("已返修".equals(d.get("status")) || "已关闭".equals(d.get("status")) || "已报废".equals(d.get("status"))) {
                 continue;
             }
             Map<String, Object> a = new LinkedHashMap<>();

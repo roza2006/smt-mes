@@ -97,3 +97,37 @@ page {
 .tag-green { background: #dcfce7; color: #166534; }
 .tag-red { background: #fee2e2; color: #991b1b; }
 .tag-yellow { background: #fef3c7; color: #92400e; }
+
+.binding {
+  margin-top: 8rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 12rpx;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.binding-card {
+  background: linear-gradient(135deg, #f0fdfa, #ffffff);
+  border: 2rpx solid #ccfbf1;
+}
+
+.binding-label {
+  color: #64748b;
+  font-size: 22rpx;
+  margin-bottom: 4rpx;
+}
+
+.binding-name {
+  color: #0f172a;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.logout-btn {
+  margin-top: 8rpx;
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fff7f7;
+}

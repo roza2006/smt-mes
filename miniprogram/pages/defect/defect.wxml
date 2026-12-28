@@ -20,8 +20,8 @@
     <view class="muted" style="margin-top:20rpx">描述</view>
     <textarea class="input" style="height:160rpx" placeholder="描述缺陷现象、可能原因" value="{{description}}" bindinput="onDescriptionInput"></textarea>
 
-    <view class="muted" style="margin-top:20rpx">上报人</view>
-    <input class="input" placeholder="姓名/工号" value="{{reporter}}" bindinput="onReporterInput" />
+    <view class="muted" style="margin-top:20rpx">上报人（当前登录员工）</view>
+    <view class="binding">{{reporter}}</view>
 
     <view class="muted" style="margin-top:20rpx">现场照片（可选）</view>
     <view class="btn-outline" bindtap="choosePhoto">拍照 / 选图</view>

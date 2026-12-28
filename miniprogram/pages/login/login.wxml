@@ -1,0 +1,41 @@
+<view class="login-page">
+  <view class="login-hero">
+    <view class="login-brand">
+      <view class="brand-mark">S</view>
+      <view>
+        <view class="brand-title">SMT MES</view>
+        <view class="brand-sub">现场执行端</view>
+      </view>
+    </view>
+    <view class="login-kicker">WORKER IDENTITY</view>
+    <view class="login-title">绑定员工身份</view>
+    <view class="login-desc">登录后，报工、缺陷上报、返修和首件检验都会自动记录当前员工。</view>
+  </view>
+
+  <view class="login-card">
+    <view class="field-label">工号</view>
+    <input class="login-input" placeholder="如 W001" value="{{workerNo}}" bindinput="onWorkerInput" />
+    <view class="field-label">密码</view>
+    <input
+      class="login-input"
+      password="{{true}}"
+      placeholder="请输入密码"
+      value="{{password}}"
+      bindinput="onPasswordInput"
+      bindconfirm="submit"
+    />
+    <view class="login-error" wx:if="{{error}}">{{error}}</view>
+    <view class="login-network-tip" wx:if="{{showApiBase}}">当前服务地址：{{apiBase}}</view>
+    <view class="login-btn {{loading ? 'login-btn-disabled' : ''}}" bindtap="submit">
+      {{loading ? '登录中...' : '绑定并进入'}}
+    </view>
+
+    <view class="login-hint">
+      <view class="hint-title">演示工号</view>
+      <view>W001 / 123456（操作工 · 张三）</view>
+      <view>W004 / 123456（质检员 · 赵六）</view>
+    </view>
+  </view>
+
+  <view class="login-foot">工号与 MES 员工绑定 · 退出后可在“我的”重新登录</view>
+</view>

@@ -12,6 +12,8 @@ Page({
   },
 
   onShow() {
+    const user = api.getUser() || {}
+    this.setData({ operator: user.displayName || '返修员' })
     this.load()
   },
 
@@ -19,7 +21,7 @@ Page({
     this.setData({ loading: true })
     try {
       const data = await api.get('/mini/defects')
-      const list = (data || []).filter(d => d.status !== '已关闭')
+      const list = (data || []).filter(d => d.status !== '已关闭' && d.status !== '已返修' && d.status !== '已报废')
       this.setData({ defects: list })
     } catch (e) {
       wx.showToast({ title: '加载失败', icon: 'none' })
@@ -30,12 +32,11 @@ Page({
 
   selectDefect(e) {
     const id = e.currentTarget.dataset.id
-    const current = this.data.defects.find(d => d.id === id)
+    const current = this.data.defects.find(d => String(d.id) === String(id))
     this.setData({ current })
   },
 
   onActionInput(e) { this.setData({ action: e.detail.value }) },
-  onOperatorInput(e) { this.setData({ operator: e.detail.value }) },
   onResultChange(e) { this.setData({ resultIndex: Number(e.detail.value) }) },
 
   async submit() {
@@ -51,7 +52,6 @@ Page({
       const res = await api.post('/mini/rework', {
         defectId: this.data.current.id,
         action: this.data.action,
-        operator: this.data.operator,
         result: this.data.results[this.data.resultIndex]
       })
       if (res.success) {

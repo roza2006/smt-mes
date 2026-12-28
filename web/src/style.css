@@ -5,6 +5,16 @@
   --line: #e5e7eb;
   --brand: #0f766e;
   --brand-2: #14b8a6;
+
+  /* Element Plus 主色统一为品牌青绿 */
+  --el-color-primary: #0f766e;
+  --el-color-primary-light-3: #14b8a6;
+  --el-color-primary-light-5: #5eead4;
+  --el-color-primary-light-7: #99f6e4;
+  --el-color-primary-light-8: #ccfbf1;
+  --el-color-primary-light-9: #f0fdfa;
+  --el-color-primary-dark-2: #115e59;
+  --el-border-radius-base: 8px;
 }
 
 * {
@@ -24,6 +34,8 @@ body {
 
 .page {
   padding: 18px 22px 30px;
+  min-height: calc(100vh - 72px);
+  background: linear-gradient(180deg, #f8fafc 0%, #f4f6f9 260px);
 }
 
 .page-title {
@@ -50,6 +62,40 @@ body {
   border-radius: 12px;
   padding: 14px 16px;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.kpi-card.kpi-accent {
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card.kpi-accent::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 12px 0 0 12px;
+}
+
+.kpi-accent-blue::before { background: #3b82f6; }
+.kpi-accent-teal::before { background: #14b8a6; }
+.kpi-accent-amber::before { background: #f59e0b; }
+.kpi-accent-violet::before { background: #8b5cf6; }
+.kpi-accent-slate::before { background: #64748b; }
+.kpi-accent-red::before { background: #ef4444; }
+
+.kpi-hint {
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 11px;
 }
 
 .kpi-card .label {
@@ -93,6 +139,30 @@ body {
 .el-card__header {
   padding: 12px 16px;
   font-weight: 700;
+  background: #fbfdff;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.el-table th.el-table__cell {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+}
+
+.el-form-item__label {
+  color: #475569;
+  font-weight: 600;
+}
+
+.el-alert {
+  border-radius: 10px;
 }
 
 .scene-wrap {
@@ -268,9 +338,9 @@ body {
 
 .alert-item {
   border-left: 3px solid #ef4444;
-  background: #fef2f2;
-  padding: 8px 10px;
-  border-radius: 6px;
+  background: linear-gradient(90deg, #fef2f2 0%, #ffffff 100%);
+  padding: 9px 12px;
+  border-radius: 8px;
 }
 
 .alert-item .alert-title {

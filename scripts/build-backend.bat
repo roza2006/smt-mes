@@ -1,4 +1,6 @@
 @echo off
-cd /d E:\iot-project\smt-mes\backend
-call E:\iot-project\tools\maven\bin\mvn.cmd -DskipTests package
-echo [OK] Backend jar: E:\iot-project\smt-mes\backend\target\smt-mes-backend-1.0.0.jar
+cd /d "%~dp0..\backend"
+set "MVN=%~dp0..\..\tools\maven\bin\mvn.cmd"
+if not exist "%MVN%" set "MVN=mvn.cmd"
+call "%MVN%" -DskipTests package
+echo [OK] Backend jar: %~dp0..\backend\target\smt-mes-backend-1.0.0.jar

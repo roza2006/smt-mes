@@ -16,6 +16,8 @@ Page({
   },
 
   onLoad(options) {
+    const user = api.getUser() || {}
+    this.setData({ reporter: user.displayName || '现场员工' })
     if (options.sn) {
       this.setData({ boardSn: decodeURIComponent(options.sn) })
     }
@@ -24,7 +26,6 @@ Page({
   onBoardInput(e) { this.setData({ boardSn: e.detail.value }) },
   onPositionInput(e) { this.setData({ position: e.detail.value }) },
   onDescriptionInput(e) { this.setData({ description: e.detail.value }) },
-  onReporterInput(e) { this.setData({ reporter: e.detail.value }) },
   onTypeChange(e) { this.setData({ defectIndex: Number(e.detail.value) }) },
   onSeverityChange(e) { this.setData({ severityIndex: Number(e.detail.value) }) },
 
@@ -43,19 +44,26 @@ Page({
 
   uploadPhoto(filePath) {
     const app = getApp()
+    const token = api.getToken()
     wx.showLoading({ title: '上传中' })
     wx.uploadFile({
       url: app.globalData.apiBase + '/files/upload',
       filePath,
       name: 'file',
+      header: token ? { Authorization: 'Bearer ' + token } : {},
       success: (res) => {
+        if (res.statusCode === 401) {
+          api.clearAuth()
+          wx.reLaunch({ url: '/pages/login/login' })
+          return
+        }
         try {
           const data = JSON.parse(res.data)
           if (data.success) {
             this.setData({ photoUrl: data.url })
             wx.showToast({ title: '照片已上传', icon: 'success' })
           } else {
-            wx.showToast({ title: '上传失败', icon: 'none' })
+            wx.showToast({ title: data.message || '上传失败', icon: 'none' })
           }
         } catch (e) {
           wx.showToast({ title: '上传返回异常', icon: 'none' })
@@ -82,8 +90,7 @@ Page({
         severity: d.severities[d.severityIndex],
         position: d.position,
         description: d.description,
-        photoUrl: d.photoUrl,
-        reporter: d.reporter
+        photoUrl: d.photoUrl
       })
       if (res.success) {
         wx.showToast({ title: '上报成功', icon: 'success' })

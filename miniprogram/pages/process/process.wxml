@@ -14,8 +14,8 @@
     </picker>
     <view class="muted" style="margin-top:18rpx">实际料盘批次</view>
     <input class="input" value="{{actualBatch}}" bindinput="onActualBatchInput" />
-    <view class="muted" style="margin-top:18rpx">操作员</view>
-    <input class="input" value="{{operator}}" bindinput="onOperatorInput" />
+    <view class="muted" style="margin-top:18rpx">操作员（当前登录员工）</view>
+    <view class="binding">{{operator}}</view>
     <view class="btn-primary" bindtap="checkMaterial">核对料盘</view>
     <view wx:if="{{materialResult}}" class="card" style="margin-top:18rpx;background:{{materialResult.passed ? '#ecfdf5' : '#fef2f2'}}">
       <view style="font-weight:700;color:{{materialResult.passed ? '#166534' : '#991b1b'}}">{{materialResult.message}}</view>
@@ -33,8 +33,8 @@
     <picker mode="selector" range="{{firstResults}}" value="{{firstResultIndex}}" bindchange="onFirstResultChange">
       <view class="input">{{firstResults[firstResultIndex]}}</view>
     </picker>
-    <view class="muted" style="margin-top:18rpx">检验员</view>
-    <input class="input" value="{{inspector}}" bindinput="onInspectorInput" />
+    <view class="muted" style="margin-top:18rpx">检验员（当前登录员工）</view>
+    <view class="binding">{{inspector}}</view>
     <view class="btn-primary" bindtap="submitFirst">提交首件检验</view>
     <view wx:if="{{firstMessage}}" class="muted" style="margin-top:14rpx">{{firstMessage}}</view>
   </view>

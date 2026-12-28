@@ -1,6 +1,10 @@
 package com.smtmes.controller;
 
+import com.smtmes.auth.AuthContext;
+import com.smtmes.auth.CurrentUser;
 import com.smtmes.mapper.MesMapper;
+import com.smtmes.service.MetricsService;
+import com.smtmes.service.RealtimeHub;
 import com.smtmes.util.CamelCase;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,14 +16,19 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/mini")
 public class MiniController {
     private final MesMapper mapper;
+    private final RealtimeHub hub;
+    private final MetricsService metricsService;
 
-    public MiniController(MesMapper mapper) {
+    public MiniController(MesMapper mapper, RealtimeHub hub, MetricsService metricsService) {
         this.mapper = mapper;
+        this.hub = hub;
+        this.metricsService = metricsService;
     }
 
     @GetMapping("/tasks")
@@ -34,14 +43,15 @@ public class MiniController {
             }
         }
         for (Map<String, Object> d : defects) {
-            if (!"已关闭".equals(d.get("status"))) {
+            String status = String.valueOf(d.get("status"));
+            if (!"已关闭".equals(status) && !"已返修".equals(status) && !"已报废".equals(status)) {
                 pendingDefects.add(d);
             }
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("workOrders", active);
         out.put("pendingDefects", pendingDefects);
-        out.put("performance", CamelCase.list(mapper.performance()));
+        out.put("performance", performanceForCurrentUser());
         return out;
     }
 
@@ -53,7 +63,7 @@ public class MiniController {
         String position = text(body.get("position"));
         String description = text(body.get("description"));
         String photoUrl = text(body.get("photoUrl"));
-        String reporter = text(body.get("reporter"));
+        String reporter = currentDisplayName("现场员工");
         if (boardSn.isEmpty() || defectType.isEmpty()) {
             Map<String, Object> err = new LinkedHashMap<>();
             err.put("success", false);
@@ -68,11 +78,24 @@ public class MiniController {
             return err;
         }
         Long workOrderId = Long.valueOf(String.valueOf(board.get("work_order_id")));
+        if (mapper.countOpenDefects(boardSn, defectType, position) > 0) {
+            Map<String, Object> dup = new LinkedHashMap<>();
+            dup.put("success", false);
+            dup.put("message", "该板已有待处理的同类型缺陷，请勿重复上报");
+            return dup;
+        }
         mapper.insertDefect(boardSn, workOrderId, defectType, severity.isEmpty() ? "一般" : severity,
-                position, description, photoUrl, reporter.isEmpty() ? "现场员工" : reporter);
+                position, description, photoUrl, reporter);
         mapper.updateBoardStatus(boardSn, "待处理");
+        mapper.updateBoardFpy(boardSn, 0);
         mapper.insertTrace(boardSn, "DEFECT", "缺陷上报", workOrderId, "现场",
-                reporter.isEmpty() ? "现场员工" : reporter, "", defectType + " " + position, "待处理");
+                reporter, "", defectType + " " + position, "待处理");
+        metricsService.recalculateWorkOrderFpy(workOrderId);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("boardSn", boardSn);
+        payload.put("defectType", defectType);
+        payload.put("position", position);
+        hub.publish("defect", payload);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
         out.put("message", "缺陷已上报，Web 端质量看板会同步更新");
@@ -83,8 +106,9 @@ public class MiniController {
     public Map<String, Object> rework(@RequestBody Map<String, Object> body) {
         Long defectId = Long.valueOf(text(body.get("defectId")));
         String action = text(body.get("action"));
-        String operator = text(body.get("operator"));
         String result = text(body.get("result"));
+        String normalizedResult = result.isEmpty() ? "待复检" : result;
+        String operatorName = currentDisplayName("返修员");
         Map<String, Object> defect = mapper.defectById(defectId);
         Map<String, Object> out = new LinkedHashMap<>();
         if (defect == null) {
@@ -94,15 +118,45 @@ public class MiniController {
         }
         String boardSn = String.valueOf(defect.get("board_sn"));
         Long workOrderId = Long.valueOf(String.valueOf(defect.get("work_order_id")));
-        mapper.insertRework(defectId, boardSn, action, operator.isEmpty() ? "返修员" : operator,
-                result.isEmpty() ? "待复检" : result);
-        String status = ("合格".equals(result) || "已复检合格".equals(result)) ? "已关闭" : "已返修";
-        mapper.updateDefectStatus(defectId, status);
-        mapper.updateBoardStatus(boardSn, "已关闭".equals(status) ? "良品" : "已返修");
+
+        boolean passed = "合格".equals(normalizedResult) || "已复检合格".equals(normalizedResult);
+        boolean scrapped = "报废".equals(normalizedResult);
+        String defectStatus;
+        String boardStatus;
+        int fpy;
+        if (passed) {
+            defectStatus = "已关闭";
+            boardStatus = "良品";
+            fpy = 100;
+        } else if (scrapped) {
+            defectStatus = "已报废";
+            boardStatus = "报废";
+            fpy = 0;
+        } else {
+            defectStatus = "返修中";
+            boardStatus = "返修中";
+            fpy = 0;
+        }
+
+        mapper.insertRework(defectId, boardSn, action, operatorName, normalizedResult);
+        mapper.updateDefectStatus(defectId, defectStatus);
+        mapper.updateBoardStatus(boardSn, boardStatus);
+        mapper.updateBoardFpy(boardSn, fpy);
         mapper.insertTrace(boardSn, "REWORK", "返修/复检", workOrderId, "返修工位",
-                operator.isEmpty() ? "返修员" : operator, "", action + " / " + result, status);
+                operatorName, "", action + " / " + normalizedResult, defectStatus);
+        metricsService.applyRework(AuthContext.get(), workOrderId);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("boardSn", boardSn);
+        payload.put("defectId", defectId);
+        payload.put("result", normalizedResult);
+        hub.publish("rework", payload);
+
         out.put("success", true);
-        out.put("message", "返修记录已保存");
+        out.put("defectStatus", defectStatus);
+        out.put("boardStatus", boardStatus);
+        out.put("message", passed ? "返修/复检通过，缺陷已关闭"
+                : (scrapped ? "已记录报废" : "已记录返修，等待复检"));
         return out;
     }
 
@@ -113,7 +167,21 @@ public class MiniController {
 
     @GetMapping("/performance")
     public List<Map<String, Object>> performance() {
-        return CamelCase.list(mapper.performance());
+        return performanceForCurrentUser();
+    }
+
+    private List<Map<String, Object>> performanceForCurrentUser() {
+        List<Map<String, Object>> rows = CamelCase.list(mapper.performance());
+        CurrentUser user = AuthContext.get();
+        if (user != null && user.workerNo() != null && !user.workerNo().isBlank()) {
+            rows.removeIf(row -> !Objects.equals(user.workerNo(), row.get("workerNo")));
+        }
+        return rows;
+    }
+
+    private String currentDisplayName(String fallback) {
+        String name = AuthContext.displayName();
+        return name == null || name.isBlank() ? fallback : name;
     }
 
     private static String text(Object o) {

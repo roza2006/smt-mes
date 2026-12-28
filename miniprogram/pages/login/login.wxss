@@ -1,0 +1,154 @@
+page {
+  background: #f4f6f9;
+}
+
+.login-page {
+  min-height: 100vh;
+  padding-bottom: 48rpx;
+  box-sizing: border-box;
+}
+
+.login-hero {
+  background: linear-gradient(150deg, #06131c 0%, #0a2c32 58%, #0f4c46 100%);
+  color: #e2e8f0;
+  padding: 42rpx 34rpx 126rpx;
+  border-radius: 0 0 48rpx 48rpx;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 54rpx;
+}
+
+.brand-mark {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(135deg, #2dd4bf, #0f766e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 38rpx;
+  font-weight: 700;
+}
+
+.brand-title {
+  color: #f8fafc;
+  font-size: 30rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+.brand-sub {
+  margin-top: 6rpx;
+  color: #94a3b8;
+  font-size: 22rpx;
+}
+
+.login-kicker {
+  color: #5eead4;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+}
+
+.login-title {
+  margin-top: 16rpx;
+  color: #f8fafc;
+  font-size: 48rpx;
+  font-weight: 700;
+}
+
+.login-desc {
+  margin-top: 16rpx;
+  max-width: 580rpx;
+  color: #94a3b8;
+  font-size: 25rpx;
+  line-height: 1.7;
+}
+
+.login-card {
+  margin: -78rpx 24rpx 0;
+  padding: 34rpx 30rpx 30rpx;
+  background: #fff;
+  border-radius: 26rpx;
+  box-shadow: 0 12rpx 44rpx rgba(15, 23, 42, 0.12);
+}
+
+.field-label {
+  color: #64748b;
+  font-size: 24rpx;
+  margin-bottom: 10rpx;
+}
+
+.login-input {
+  height: 84rpx;
+  padding: 0 22rpx;
+  margin-bottom: 24rpx;
+  border-radius: 14rpx;
+  background: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.login-error {
+  margin: 2rpx 0 18rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 12rpx;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+.login-network-tip {
+  margin: -8rpx 0 16rpx;
+  color: #94a3b8;
+  font-size: 21rpx;
+  word-break: break-all;
+}
+
+.login-btn {
+  margin-top: 4rpx;
+  height: 86rpx;
+  line-height: 86rpx;
+  text-align: center;
+  border-radius: 16rpx;
+  background: #0f766e;
+  color: #fff;
+  font-size: 29rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+.login-btn-disabled {
+  opacity: 0.6;
+}
+
+.login-hint {
+  margin-top: 28rpx;
+  padding: 20rpx;
+  border-radius: 16rpx;
+  background: #f8fafc;
+  border: 2rpx solid #f1f5f9;
+  color: #64748b;
+  font-size: 23rpx;
+  line-height: 1.9;
+}
+
+.hint-title {
+  color: #334155;
+  font-weight: 700;
+  margin-bottom: 4rpx;
+}
+
+.login-foot {
+  margin-top: 34rpx;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 21rpx;
+}

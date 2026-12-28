@@ -1,21 +1,4 @@
-DROP TABLE IF EXISTS performance_daily;
-DROP TABLE IF EXISTS worker;
-DROP TABLE IF EXISTS quality_param;
-DROP TABLE IF EXISTS first_article;
-DROP TABLE IF EXISTS bom_item;
-DROP TABLE IF EXISTS rework_record;
-DROP TABLE IF EXISTS defect_record;
-DROP TABLE IF EXISTS inspection_record;
-DROP TABLE IF EXISTS trace_event;
-DROP TABLE IF EXISTS board_material;
-DROP TABLE IF EXISTS board;
-DROP TABLE IF EXISTS material_setup;
-DROP TABLE IF EXISTS material_batch;
-DROP TABLE IF EXISTS work_order_step;
-DROP TABLE IF EXISTS work_order;
-DROP TABLE IF EXISTS equipment;
-
-CREATE TABLE equipment (
+CREATE TABLE IF NOT EXISTS equipment (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     code VARCHAR(64) NOT NULL UNIQUE,
     name VARCHAR(100) NOT NULL,
@@ -31,7 +14,7 @@ CREATE TABLE equipment (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE work_order (
+CREATE TABLE IF NOT EXISTS work_order (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     order_no VARCHAR(64) NOT NULL UNIQUE,
     product_name VARCHAR(120) NOT NULL,
@@ -45,7 +28,7 @@ CREATE TABLE work_order (
     planned_end DATETIME
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE work_order_step (
+CREATE TABLE IF NOT EXISTS work_order_step (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     work_order_id BIGINT NOT NULL,
     step_code VARCHAR(32) NOT NULL,
@@ -58,7 +41,7 @@ CREATE TABLE work_order_step (
     INDEX idx_step_order (work_order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE material_batch (
+CREATE TABLE IF NOT EXISTS material_batch (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     batch_no VARCHAR(64) NOT NULL UNIQUE,
     material_code VARCHAR(64),
@@ -69,7 +52,7 @@ CREATE TABLE material_batch (
     status VARCHAR(32) DEFAULT '使用中'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE material_setup (
+CREATE TABLE IF NOT EXISTS material_setup (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     work_order_id BIGINT NOT NULL,
     equipment_code VARCHAR(64),
@@ -82,7 +65,7 @@ CREATE TABLE material_setup (
     setup_time DATETIME
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE board (
+CREATE TABLE IF NOT EXISTS board (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     board_sn VARCHAR(64) NOT NULL UNIQUE,
     work_order_id BIGINT NOT NULL,
@@ -93,7 +76,7 @@ CREATE TABLE board (
     INDEX idx_board_order (work_order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE board_material (
+CREATE TABLE IF NOT EXISTS board_material (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     board_sn VARCHAR(64) NOT NULL,
     batch_no VARCHAR(64) NOT NULL,
@@ -103,7 +86,7 @@ CREATE TABLE board_material (
     INDEX idx_bm_batch (batch_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE inspection_record (
+CREATE TABLE IF NOT EXISTS inspection_record (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     board_sn VARCHAR(64) NOT NULL,
     work_order_id BIGINT,
@@ -118,7 +101,7 @@ CREATE TABLE inspection_record (
     INDEX idx_insp_board (board_sn)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE defect_record (
+CREATE TABLE IF NOT EXISTS defect_record (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     board_sn VARCHAR(64) NOT NULL,
     work_order_id BIGINT,
@@ -134,7 +117,7 @@ CREATE TABLE defect_record (
     INDEX idx_defect_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE rework_record (
+CREATE TABLE IF NOT EXISTS rework_record (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     defect_id BIGINT NOT NULL,
     board_sn VARCHAR(64) NOT NULL,
@@ -145,7 +128,7 @@ CREATE TABLE rework_record (
     INDEX idx_rework_defect (defect_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE trace_event (
+CREATE TABLE IF NOT EXISTS trace_event (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     board_sn VARCHAR(64) NOT NULL,
     event_type VARCHAR(32) NOT NULL,
@@ -161,7 +144,7 @@ CREATE TABLE trace_event (
     INDEX idx_trace_batch (material_batch)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE worker (
+CREATE TABLE IF NOT EXISTS worker (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     worker_no VARCHAR(32) NOT NULL UNIQUE,
     name VARCHAR(64) NOT NULL,
@@ -170,7 +153,7 @@ CREATE TABLE worker (
     team VARCHAR(32)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE performance_daily (
+CREATE TABLE IF NOT EXISTS performance_daily (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     worker_no VARCHAR(32) NOT NULL,
     worker_name VARCHAR(64),
@@ -183,7 +166,7 @@ CREATE TABLE performance_daily (
     INDEX idx_perf_date (work_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE quality_param (
+CREATE TABLE IF NOT EXISTS quality_param (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     work_order_id BIGINT,
     equipment_code VARCHAR(64),
@@ -196,7 +179,7 @@ CREATE TABLE quality_param (
     INDEX idx_param_time (record_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE bom_item (
+CREATE TABLE IF NOT EXISTS bom_item (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     work_order_id BIGINT NOT NULL,
     equipment_code VARCHAR(64) NOT NULL,
@@ -207,7 +190,7 @@ CREATE TABLE bom_item (
     INDEX idx_bom_order (work_order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE first_article (
+CREATE TABLE IF NOT EXISTS first_article (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     work_order_id BIGINT NOT NULL,
     board_sn VARCHAR(64) NOT NULL,
@@ -217,4 +200,41 @@ CREATE TABLE first_article (
     remark VARCHAR(300),
     check_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_fa_order (work_order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS auth_user (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(64) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    display_name VARCHAR(64),
+    role VARCHAR(32) NOT NULL DEFAULT 'OPERATOR',
+    worker_no VARCHAR(32) UNIQUE,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS production_report (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    work_order_id BIGINT NOT NULL,
+    worker_no VARCHAR(32),
+    worker_name VARCHAR(64),
+    step_code VARCHAR(32),
+    qty INT NOT NULL DEFAULT 0,
+    report_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_report_order (work_order_id),
+    INDEX idx_report_worker (worker_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS work_session (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    worker_no VARCHAR(32) NOT NULL,
+    worker_name VARCHAR(64),
+    work_date DATE NOT NULL,
+    shift VARCHAR(16),
+    clock_in DATETIME NOT NULL,
+    clock_out DATETIME,
+    work_hours DECIMAL(5,2) DEFAULT 0,
+    status VARCHAR(16) NOT NULL DEFAULT 'OPEN',
+    INDEX idx_session_worker_date (worker_no, work_date),
+    INDEX idx_session_date (work_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

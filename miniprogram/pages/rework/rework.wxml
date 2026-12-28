@@ -16,8 +16,8 @@
     <view class="card-title">处理：{{current.boardSn}}</view>
     <view class="muted">返修动作</view>
     <input class="input" placeholder="如：补焊 R1 / 清除连锡" value="{{action}}" bindinput="onActionInput" />
-    <view class="muted" style="margin-top:18rpx">操作人</view>
-    <input class="input" placeholder="姓名/工号" value="{{operator}}" bindinput="onOperatorInput" />
+    <view class="muted" style="margin-top:18rpx">操作人（当前登录员工）</view>
+    <view class="binding">{{operator}}</view>
     <view class="muted" style="margin-top:18rpx">复检结果</view>
     <picker mode="selector" range="{{results}}" value="{{resultIndex}}" bindchange="onResultChange">
       <view class="input">{{results[resultIndex]}}</view>

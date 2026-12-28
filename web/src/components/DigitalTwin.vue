@@ -12,8 +12,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { getDashboard } from '../api'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { getDashboard, subscribeUpdates } from '../api'
 import SmtLine3D from './SmtLine3D.vue'
 
 defineEmits(['back'])
@@ -23,10 +23,20 @@ const kpis = computed(() => overview.value.kpis || {})
 const equipment = computed(() => overview.value.equipment || [])
 const workOrders = computed(() => overview.value.workOrders || [])
 const defects = computed(() => overview.value.defects || [])
+let offUpdates = null
 
-onMounted(async () => {
+async function load() {
   const { data } = await getDashboard()
   overview.value = data
+}
+
+onMounted(async () => {
+  await load()
+  offUpdates = subscribeUpdates(() => load())
+})
+
+onBeforeUnmount(() => {
+  if (offUpdates) offUpdates()
 })
 </script>
 

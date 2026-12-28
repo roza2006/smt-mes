@@ -1,11 +1,47 @@
 <template>
-  <div class="page">
-    <h2 class="page-title">防错执行</h2>
-    <el-tabs v-model="tab">
+  <div class="page flow-page">
+    <PageHeader title="防错执行" subtitle="上料防错 · 首件检验 · 工单锁定" icon="⚙">
+      <el-tag size="small" effect="dark" type="success" round>错料记录自动留存</el-tag>
+    </PageHeader>
+
+    <div class="flow-context">
+      <div class="context-item">
+        <span>当前工单</span>
+        <b>{{ selectedOrder?.orderNo || '-' }}</b>
+      </div>
+      <div class="context-item">
+        <span>工单状态</span>
+        <el-tag v-if="selectedOrder" size="small" :type="orderStatusType(selectedOrder.status)" effect="light">{{ selectedOrder.status }}</el-tag>
+        <b v-else>-</b>
+      </div>
+      <div class="context-item">
+        <span>BOM 项</span>
+        <b>{{ bomItems.length }}</b>
+      </div>
+      <div class="context-item">
+        <span>上料记录</span>
+        <b>{{ materialSetups.length }}</b>
+      </div>
+      <div class="context-item">
+        <span>首件记录</span>
+        <b>{{ firstArticles.length }}</b>
+      </div>
+    </div>
+
+    <el-alert v-if="selectedOrder?.status === '首件不合格'" class="flow-lock-alert"
+              title="当前工单首件不合格，已锁定：请先在“首件检验”提交合格结果后再上料"
+              type="error" show-icon :closable="false" />
+
+    <el-tabs v-model="tab" class="flow-tabs">
       <el-tab-pane label="上料防错" name="material">
         <div class="two-col">
-          <el-card>
-            <template #header>上料核对</template>
+          <el-card class="flow-card">
+            <template #header>
+              <div class="card-title-row">
+                <span>上料核对</span>
+                <el-tag size="small" effect="plain" type="success">BOM 校验</el-tag>
+              </div>
+            </template>
             <el-form label-width="90px" size="small">
               <el-form-item label="工单">
                 <el-select v-model="selectedOrderId" @change="loadOrderData" style="width:100%">
@@ -30,7 +66,10 @@
                 <el-input v-model="actualBatch" placeholder="扫码/输入料盘批次" />
               </el-form-item>
               <el-form-item label="操作员">
-                <el-input v-model="operator" />
+                <div class="flow-user">
+                  <span>{{ authState.user?.displayName || '-' }}</span>
+                  <span class="muted">{{ authState.user?.workerNo || '' }} · 当前登录</span>
+                </div>
               </el-form-item>
               <el-form-item>
                 <el-button type="primary" @click="checkMaterial">上料核对</el-button>
@@ -39,15 +78,20 @@
             <el-alert v-if="materialResult" :title="materialResult.message" :type="materialResult.passed ? 'success' : 'error'" show-icon :closable="false" />
           </el-card>
 
-          <el-card>
-            <template #header>最近上料记录</template>
-            <el-table :data="materialSetups.slice(0, 8)" size="small" border>
+          <el-card class="flow-card">
+            <template #header>
+              <div class="card-title-row">
+                <span>最近上料记录</span>
+                <el-tag size="small" effect="plain">{{ materialSetups.length }} 条</el-tag>
+              </div>
+            </template>
+            <el-table :data="materialSetups.slice(0, 8)" size="small" border stripe>
               <el-table-column prop="equipmentCode" label="设备" width="110" />
               <el-table-column prop="slotNo" label="Slot" width="60" />
               <el-table-column prop="batchNo" label="批次" min-width="140" />
               <el-table-column prop="checkResult" label="结果" width="70">
                 <template #default="{ row }">
-                  <el-tag size="small" :type="row.checkResult === '通过' ? 'success' : 'danger'">{{ row.checkResult }}</el-tag>
+                  <el-tag size="small" :type="row.checkResult === '通过' ? 'success' : 'danger'" effect="light" disable-transitions>{{ row.checkResult }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column prop="operator" label="操作员" width="80" />
@@ -59,8 +103,13 @@
 
       <el-tab-pane label="首件检验" name="first">
         <div class="two-col">
-          <el-card>
-            <template #header>首件检验</template>
+          <el-card class="flow-card">
+            <template #header>
+              <div class="card-title-row">
+                <span>首件检验</span>
+                <el-tag size="small" effect="plain" type="warning">锁定工单</el-tag>
+              </div>
+            </template>
             <el-form label-width="90px" size="small">
               <el-form-item label="工单">
                 <el-select v-model="selectedOrderId" @change="loadOrderData" style="width:100%">
@@ -80,7 +129,10 @@
                 </el-radio-group>
               </el-form-item>
               <el-form-item label="检验员">
-                <el-input v-model="firstInspector" />
+                <div class="flow-user">
+                  <span>{{ authState.user?.displayName || '-' }}</span>
+                  <span class="muted">{{ authState.user?.workerNo || '' }} · 当前登录</span>
+                </div>
               </el-form-item>
               <el-form-item label="备注">
                 <el-input v-model="firstRemark" />
@@ -92,14 +144,19 @@
             <el-alert v-if="firstResultMessage" :title="firstResultMessage" :type="firstResultMessage.includes('通过') ? 'success' : 'error'" show-icon :closable="false" />
           </el-card>
 
-          <el-card>
-            <template #header>首件记录</template>
-            <el-table :data="firstArticles" size="small" border>
+          <el-card class="flow-card">
+            <template #header>
+              <div class="card-title-row">
+                <span>首件记录</span>
+                <el-tag size="small" effect="plain">{{ firstArticles.length }} 条</el-tag>
+              </div>
+            </template>
+            <el-table :data="firstArticles" size="small" border stripe>
               <el-table-column prop="boardSn" label="板码" min-width="150" />
               <el-table-column prop="equipmentCode" label="设备" width="110" />
               <el-table-column prop="result" label="结果" width="70">
                 <template #default="{ row }">
-                  <el-tag size="small" :type="row.result === '合格' ? 'success' : 'danger'">{{ row.result }}</el-tag>
+                  <el-tag size="small" :type="row.result === '合格' ? 'success' : 'danger'" effect="light" disable-transitions>{{ row.result }}</el-tag>
                 </template>
               </el-table-column>
               <el-table-column prop="inspector" label="检验员" width="80" />
@@ -114,8 +171,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import axios from '../api'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import axios, { subscribeUpdates } from '../api'
+import { authState } from '../auth'
+import PageHeader from './PageHeader.vue'
 
 const tab = ref('material')
 const workOrders = ref([])
@@ -126,20 +185,28 @@ const firstArticles = ref([])
 const equipmentCode = ref('')
 const slotNo = ref('')
 const actualBatch = ref('')
-const operator = ref('张三')
 const materialResult = ref(null)
 const firstBoardSn = ref('SN-20261226-0001')
 const firstEquipment = ref('EQ-AOI-01')
 const firstResult = ref('合格')
-const firstInspector = ref('质检员A')
 const firstRemark = ref('首件检验通过')
 const firstResultMessage = ref('')
+let offUpdates = null
 
+const selectedOrder = computed(() => workOrders.value.find(o => o.id === selectedOrderId.value))
 const equipmentOptions = computed(() => [...new Set(bomItems.value.map(x => x.equipmentCode))])
 const slotOptions = computed(() => bomItems.value.filter(x => x.equipmentCode === equipmentCode.value).map(x => x.slotNo))
 const currentBom = computed(() => bomItems.value.find(x => x.equipmentCode === equipmentCode.value && x.slotNo === slotNo.value))
 const expectedBatch = computed(() => currentBom.value?.expectedBatchNo || '')
 const expectedMaterial = computed(() => currentBom.value?.materialName || '')
+
+function orderStatusType(s) {
+  if (s === '生产中') return 'success'
+  if (s === '已排产') return 'warning'
+  if (s === '已完工') return 'info'
+  if (s === '首件不合格') return 'danger'
+  return 'info'
+}
 
 function onEquipmentChange() {
   slotNo.value = ''
@@ -148,6 +215,11 @@ function onEquipmentChange() {
     slotNo.value = first.slotNo
     actualBatch.value = first.expectedBatchNo
   }
+}
+
+async function loadOrders() {
+  const { data } = await axios.get('/workorders')
+  workOrders.value = data
 }
 
 async function loadOrderData() {
@@ -179,8 +251,7 @@ async function checkMaterial() {
     workOrderId: selectedOrderId.value,
     equipmentCode: equipmentCode.value,
     slotNo: slotNo.value,
-    batchNo: actualBatch.value.trim(),
-    operator: operator.value
+    batchNo: actualBatch.value.trim()
   })
   materialResult.value = data
   const { data: setups } = await axios.get('/material-checks')
@@ -194,18 +265,97 @@ async function submitFirst() {
     boardSn: firstBoardSn.value,
     equipmentCode: firstEquipment.value,
     result: firstResult.value,
-    inspector: firstInspector.value,
     remark: firstRemark.value
   })
   firstResultMessage.value = data.message
   if (data.success) {
+    await loadOrders()
     await loadOrderData()
   }
 }
 
 onMounted(async () => {
-  const { data } = await axios.get('/workorders')
-  workOrders.value = data
+  await loadOrders()
   await loadOrderData()
+  offUpdates = subscribeUpdates(async () => {
+    await loadOrders()
+    await loadOrderData()
+  })
+})
+
+onBeforeUnmount(() => {
+  if (offUpdates) offUpdates()
 })
 </script>
+
+<style scoped>
+.flow-context {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.context-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  border: 1px solid #eef2f6;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.context-item span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.context-item b {
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.flow-lock-alert {
+  margin-bottom: 14px;
+}
+
+.flow-tabs :deep(.el-tabs__header) {
+  margin-bottom: 14px;
+}
+
+.flow-tabs :deep(.el-tabs__item) {
+  height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.flow-tabs :deep(.el-tabs__nav-wrap::after) {
+  height: 2px;
+  background: #e2e8f0;
+}
+
+.flow-card {
+  border-top: 3px solid #99f6e4;
+}
+
+.flow-user {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+@media (max-width: 1200px) {
+  .flow-context { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .flow-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>

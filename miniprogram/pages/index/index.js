@@ -3,12 +3,14 @@ const api = require('../../utils/api')
 Page({
   data: {
     inputSn: '',
+    currentUser: null,
     workOrders: [],
     pendingDefects: [],
     loading: false
   },
 
   onShow() {
+    this.setData({ currentUser: api.getUser() || null })
     this.loadTasks()
   },
 
