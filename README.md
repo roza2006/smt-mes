@@ -102,6 +102,16 @@ scripts\stop-mysql.bat
 
 > 每次启动后端，`schema.sql` 会重建表，`data.sql` 会重新灌入演示数据。答辩前如果改过数据，重启会恢复初始演示状态。
 
+> 正式部署/公网运行请用生产配置，避免每次重启重置数据：
+>
+> ```bash
+> DB_URL='jdbc:mysql://127.0.0.1:3306/smt_mes?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true' \
+> DB_USERNAME=smt DB_PASSWORD='你的密码' \
+> java -jar target/smt-mes-backend-1.0.0.jar --spring.profiles.active=prod
+> ```
+>
+> `application-prod.yml` 会关闭 `spring.sql.init`，不会重建表或重灌演示数据。
+
 ### 4.3 手动启动（不用 bat）
 
 ```powershell
