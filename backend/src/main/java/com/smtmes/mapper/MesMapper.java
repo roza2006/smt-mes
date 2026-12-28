@@ -169,6 +169,25 @@ public interface MesMapper {
     @Select("select * from material_setup order by id")
     List<Map<String, Object>> materialSetups();
 
+    @Select("select * from material_setup where work_order_id = #{workOrderId} order by setup_time desc, id desc")
+    List<Map<String, Object>> materialSetupsByOrder(@Param("workOrderId") Long workOrderId);
+
+    @Select("select b.*, " +
+            "(select s.check_result from material_setup s where s.work_order_id = b.work_order_id " +
+            "and s.equipment_code = b.equipment_code and s.slot_no = b.slot_no " +
+            "order by s.setup_time desc, s.id desc limit 1) latest_result, " +
+            "(select s.batch_no from material_setup s where s.work_order_id = b.work_order_id " +
+            "and s.equipment_code = b.equipment_code and s.slot_no = b.slot_no " +
+            "order by s.setup_time desc, s.id desc limit 1) latest_batch_no, " +
+            "(select s.operator from material_setup s where s.work_order_id = b.work_order_id " +
+            "and s.equipment_code = b.equipment_code and s.slot_no = b.slot_no " +
+            "order by s.setup_time desc, s.id desc limit 1) latest_operator, " +
+            "(select s.setup_time from material_setup s where s.work_order_id = b.work_order_id " +
+            "and s.equipment_code = b.equipment_code and s.slot_no = b.slot_no " +
+            "order by s.setup_time desc, s.id desc limit 1) latest_time " +
+            "from bom_item b where b.work_order_id = #{workOrderId} order by b.id")
+    List<Map<String, Object>> bomCheckStatus(@Param("workOrderId") Long workOrderId);
+
     @Select("select * from bom_item where work_order_id = #{workOrderId} order by id")
     List<Map<String, Object>> bomItems(@Param("workOrderId") Long workOrderId);
 

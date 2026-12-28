@@ -84,6 +84,24 @@ public class StationController {
         if (!"生产中".equals(orderStatus)) {
             return error("当前工单状态为“" + orderStatus + "”，不能扫码过站");
         }
+        List<Map<String, Object>> materialItems = CamelCase.list(mapper.bomCheckStatus(workOrderId));
+        if (materialItems.isEmpty()) {
+            return error("该工单没有 BOM 上料标准，不能扫码过站");
+        }
+        List<String> missingMaterials = new java.util.ArrayList<>();
+        for (Map<String, Object> item : materialItems) {
+            String result = str(item.get("latestResult"));
+            String expected = str(item.get("expectedBatchNo"));
+            String latestBatch = str(item.get("latestBatchNo"));
+            if (!"通过".equals(result) || expected == null || !expected.equals(latestBatch)) {
+                missingMaterials.add(str(item.get("equipmentCode")) + "/" + str(item.get("slotNo")));
+            }
+        }
+        if (!missingMaterials.isEmpty()) {
+            String labels = String.join("、", missingMaterials.subList(0, Math.min(6, missingMaterials.size())));
+            return error("上料核对未全部通过，还缺 " + missingMaterials.size() + " 项：" + labels
+                    + (missingMaterials.size() > 6 ? " 等" : ""));
+        }
         Map<String, Object> board = mapper.boardBySn(boardSn);
         if (board == null) {
             return error("未找到板码：" + boardSn);

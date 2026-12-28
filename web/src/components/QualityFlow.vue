@@ -19,8 +19,8 @@
         <b>{{ bomItems.length }}</b>
       </div>
       <div class="context-item">
-        <span>上料记录</span>
-        <b>{{ materialSetups.length }}</b>
+        <span>上料通过</span>
+        <b>{{ materialCheckStatus.passed }}/{{ materialCheckStatus.total }}</b>
       </div>
       <div class="context-item">
         <span>首件记录</span>
@@ -81,7 +81,7 @@
           <el-card class="flow-card">
             <template #header>
               <div class="card-title-row">
-                <span>最近上料记录</span>
+                <span>本工单最近上料记录</span>
                 <el-tag size="small" effect="plain">{{ materialSetups.length }} 条</el-tag>
               </div>
             </template>
@@ -99,6 +99,51 @@
             </el-table>
           </el-card>
         </div>
+
+        <el-card class="flow-card" style="margin-top:14px">
+          <template #header>
+            <div class="card-title-row">
+              <span>本工单上料核对清单</span>
+              <el-tag size="small" :type="materialCheckStatus.allPassed ? 'success' : 'warning'" effect="light">
+                已通过 {{ materialCheckStatus.passed }}/{{ materialCheckStatus.total }}
+              </el-tag>
+            </div>
+          </template>
+          <el-alert
+            v-if="materialCheckStatus.total > 0 && !materialCheckStatus.allPassed"
+            type="warning"
+            :closable="false"
+            show-icon
+            :title="'还有 ' + (materialCheckStatus.total - materialCheckStatus.passed) + ' 项上料未核对通过'"
+            description="单板扫码工单要求全部 BOM 项核对通过后才能提交首件和扫码过站；请逐项点击“核对此项”后再执行上料核对。"
+            style="margin-bottom: 12px"
+          />
+          <div v-if="materialCheckStatus.total === 0" class="muted">该工单还没有 BOM 标准，无法进行上料防错。</div>
+          <el-table v-else :data="materialCheckStatus.items" size="small" border stripe>
+            <el-table-column prop="equipmentCode" label="设备" min-width="135" />
+            <el-table-column prop="slotNo" label="Slot" width="70" />
+            <el-table-column prop="expectedBatchNo" label="应配料盘" min-width="150" />
+            <el-table-column prop="materialName" label="物料" min-width="140" />
+            <el-table-column label="最近核对" min-width="150">
+              <template #default="{ row }">
+                <span v-if="row.latestBatchNo">{{ row.latestBatchNo }}</span>
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="90">
+              <template #default="{ row }">
+                <el-tag v-if="row.checkPassed" size="small" type="success" effect="light">通过</el-tag>
+                <el-tag v-else-if="row.latestResult" size="small" type="danger" effect="light">{{ row.checkStatus }}</el-tag>
+                <el-tag v-else size="small" type="info" effect="light">未核对</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="100">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="pickBomItem(row)">核对此项</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-card>
       </el-tab-pane>
 
       <el-tab-pane label="首件检验" name="first">
@@ -141,7 +186,7 @@
                 <el-button type="primary" @click="submitFirst">提交首件检验</el-button>
               </el-form-item>
             </el-form>
-            <el-alert v-if="firstResultMessage" :title="firstResultMessage" :type="firstResultMessage.includes('通过') ? 'success' : 'error'" show-icon :closable="false" />
+            <el-alert v-if="firstResultMessage" :title="firstResultMessage" :type="firstResultSuccess ? 'success' : 'error'" show-icon :closable="false" />
           </el-card>
 
           <el-card class="flow-card">
@@ -186,11 +231,13 @@ const equipmentCode = ref('')
 const slotNo = ref('')
 const actualBatch = ref('')
 const materialResult = ref(null)
+const materialCheckStatus = ref({ items: [], total: 0, passed: 0, failed: 0, pending: 0, allPassed: false })
 const firstBoardSn = ref('SN-20261226-0001')
 const firstEquipment = ref('EQ-AOI-01')
 const firstResult = ref('合格')
 const firstRemark = ref('首件检验通过')
 const firstResultMessage = ref('')
+const firstResultSuccess = ref(false)
 let offUpdates = null
 
 const selectedOrder = computed(() => workOrders.value.find(o => o.id === selectedOrderId.value))
@@ -223,14 +270,16 @@ async function loadOrders() {
 }
 
 async function loadOrderData() {
-  const [b, s, f] = await Promise.all([
+  const [b, s, f, m] = await Promise.all([
     axios.get(`/bom/${selectedOrderId.value}`),
-    axios.get('/material-checks'),
-    axios.get('/first-articles', { params: { workOrderId: selectedOrderId.value } })
+    axios.get('/material-checks', { params: { workOrderId: selectedOrderId.value } }),
+    axios.get('/first-articles', { params: { workOrderId: selectedOrderId.value } }),
+    axios.get('/material-checks/status', { params: { workOrderId: selectedOrderId.value } })
   ])
   bomItems.value = b.data
   materialSetups.value = s.data
   firstArticles.value = f.data
+  materialCheckStatus.value = m.data
   if (!equipmentCode.value && bomItems.value.length) {
     equipmentCode.value = bomItems.value[0].equipmentCode
   }
@@ -254,8 +303,16 @@ async function checkMaterial() {
     batchNo: actualBatch.value.trim()
   })
   materialResult.value = data
-  const { data: setups } = await axios.get('/material-checks')
+  const { data: setups } = await axios.get('/material-checks', { params: { workOrderId: selectedOrderId.value } })
   materialSetups.value = setups
+  const { data: status } = await axios.get('/material-checks/status', { params: { workOrderId: selectedOrderId.value } })
+  materialCheckStatus.value = status
+}
+
+function pickBomItem(row) {
+  equipmentCode.value = row.equipmentCode
+  slotNo.value = row.slotNo
+  actualBatch.value = row.expectedBatchNo || ''
 }
 
 async function submitFirst() {
@@ -268,6 +325,7 @@ async function submitFirst() {
     remark: firstRemark.value
   })
   firstResultMessage.value = data.message
+  firstResultSuccess.value = Boolean(data.success)
   if (data.success) {
     await loadOrders()
     await loadOrderData()
