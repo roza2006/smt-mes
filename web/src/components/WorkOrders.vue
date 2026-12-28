@@ -48,6 +48,7 @@
         <el-table-column label="计划 / 完成" width="140" align="center">
           <template #default="{ row }">
             <span class="wo-qty">{{ row.planQty }} / {{ row.doneQty }}</span>
+            <div class="muted" style="font-size:11px;line-height:1.4">板码 {{ row.boardCount || 0 }}</div>
           </template>
         </el-table-column>
         <el-table-column label="进度" min-width="170">
@@ -58,9 +59,10 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="currentStep" label="当前工序" width="110">
+        <el-table-column prop="currentStep" label="当前工序" width="130">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ row.currentStep }}</el-tag>
+            <el-tag v-if="row.productionMode === 'SCAN'" size="small" type="success" effect="plain" style="margin-left:4px">扫码</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="fpy" label="FPY" width="110" sortable>
@@ -90,6 +92,7 @@
             <div class="muted">{{ detail.order.orderNo }} · {{ detail.order.lineName }} 线</div>
           </div>
           <div class="wo-detail-head-actions">
+            <el-tag v-if="isScanMode" type="success" effect="plain">单板扫码</el-tag>
             <el-tag :type="statusType(detail.order.status)" effect="light">{{ detail.order.status }}</el-tag>
             <el-button v-if="canManage" size="small" @click="openEdit(detail.order)">编辑</el-button>
           </div>
@@ -109,6 +112,8 @@
           </el-descriptions-item>
           <el-descriptions-item label="计划数量">{{ detail.order.planQty }}</el-descriptions-item>
           <el-descriptions-item label="完成数量">{{ detail.order.doneQty }}</el-descriptions-item>
+          <el-descriptions-item label="生产模式">{{ isScanMode ? '单板扫码模式' : '数量报工模式' }}</el-descriptions-item>
+          <el-descriptions-item label="已建板码">{{ detail.order.boardCount || 0 }} 块</el-descriptions-item>
           <el-descriptions-item label="当前工序">{{ detail.order.currentStep }}</el-descriptions-item>
           <el-descriptions-item label="FPY">{{ detail.order.fpy }}%</el-descriptions-item>
           <el-descriptions-item label="计划开始">{{ detail.order.plannedStart || '-' }}</el-descriptions-item>
@@ -136,7 +141,15 @@
           <span v-if="detail.order.status === '首件不合格'" class="wo-lock-tip">首件不合格，工单已锁定；重新完成首件检验并合格后恢复</span>
         </div>
 
-        <div v-if="canReport" class="wo-report-box">
+        <div v-if="isScanMode" class="wo-report-box">
+          <div class="wo-report-head">
+            <span class="wo-report-title">单板扫码工单</span>
+            <el-button size="small" type="primary" @click="goStation">去扫码过站</el-button>
+          </div>
+          <div class="muted">该工单已按计划生成板码，请扫描板码逐站过站；完成数量由最终工序过站板数自动统计。</div>
+        </div>
+
+        <div v-else-if="canReport" class="wo-report-box">
           <div class="wo-report-head">
             <span class="wo-report-title">生产报工</span>
             <span class="muted">当前员工：{{ authState.user?.displayName }}（{{ authState.user?.workerNo }}）</span>
@@ -208,6 +221,12 @@
           </el-select>
           <div class="wo-form-tip">新工单会带出相同的标准物料；不复制则后续需要手工维护 BOM。</div>
         </el-form-item>
+        <el-form-item label="生产模式">
+          <el-checkbox v-model="form.scanMode" :disabled="Boolean(editingId)">单板扫码模式</el-checkbox>
+          <div class="wo-form-tip">
+            开启后将按计划数量（{{ form.planQty }}）自动生成板码，生产时扫描板码过站；关闭则使用原来的数量报工。
+          </div>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="formDialog = false">取消</el-button>
@@ -244,7 +263,8 @@ const form = reactive({
   lineName: 'SMT-1',
   plannedStart: '',
   plannedEnd: '',
-  copyBomFrom: null
+  copyBomFrom: null,
+  scanMode: true
 })
 
 const remaining = computed(() => {
@@ -254,6 +274,7 @@ const remaining = computed(() => {
 })
 
 const canManage = computed(() => ['ADMIN', 'QUALITY'].includes(authState.user?.role))
+const isScanMode = computed(() => detail.value.order?.productionMode === 'SCAN')
 
 const canReport = computed(() => {
   const user = authState.user
@@ -262,6 +283,7 @@ const canReport = computed(() => {
     user?.workerNo &&
     ['ADMIN', 'OPERATOR'].includes(user.role) &&
     order &&
+    order.productionMode !== 'SCAN' &&
     order.status === '生产中' &&
     remaining.value > 0
   )
@@ -399,6 +421,7 @@ function resetForm() {
   form.plannedStart = ''
   form.plannedEnd = ''
   form.copyBomFrom = null
+  form.scanMode = true
 }
 
 function openCreate() {
@@ -415,6 +438,7 @@ function openEdit(order) {
   form.plannedStart = String(order.plannedStart || '').replace('T', ' ').slice(0, 19)
   form.plannedEnd = String(order.plannedEnd || '').replace('T', ' ').slice(0, 19)
   form.copyBomFrom = null
+  form.scanMode = order.productionMode === 'SCAN'
   formDialog.value = true
 }
 
@@ -435,7 +459,8 @@ async function submitForm() {
     lineName: form.lineName.trim(),
     plannedStart: form.plannedStart || '',
     plannedEnd: form.plannedEnd || '',
-    copyBomFrom: form.copyBomFrom || null
+    copyBomFrom: form.copyBomFrom || null,
+    productionMode: form.scanMode ? 'SCAN' : 'QTY'
   }
   savingForm.value = true
   try {
@@ -459,6 +484,13 @@ async function submitForm() {
   } finally {
     savingForm.value = false
   }
+}
+
+function goStation() {
+  const id = detail.value.order?.id
+  if (!id) return
+  const nosse = new URLSearchParams(window.location.search).has('nosse') ? '&nosse=1' : ''
+  window.location.href = `/?page=station&orderId=${id}${nosse}`
 }
 
 async function changeStatus(action) {

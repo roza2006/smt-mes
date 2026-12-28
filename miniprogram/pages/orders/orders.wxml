@@ -1,7 +1,10 @@
 <view class="container">
   <view class="card" wx:for="{{orders}}" wx:key="id">
     <view class="row">
-      <text style="font-weight:700">{{item.orderNo}}</text>
+      <view>
+        <text style="font-weight:700">{{item.orderNo}}</text>
+        <text wx:if="{{item.productionMode === 'SCAN'}}" class="tag" style="margin-left:10rpx">单板扫码</text>
+      </view>
       <text class="tag {{item.status === '生产中' ? 'tag-green' : item.status === '已完工' ? '' : 'tag-yellow'}}">{{item.status}}</text>
     </view>
     <view class="muted" style="margin-top:10rpx">{{item.productName}}</view>
@@ -13,7 +16,8 @@
     <view style="height:10rpx;background:#e5e7eb;border-radius:99rpx;overflow:hidden;margin-top:8rpx">
       <view style="height:100%;background:#14b8a6;width:{{item.planQty > 0 ? (item.doneQty / item.planQty * 100) : 0}}%"></view>
     </view>
-    <view wx:if="{{item.status === '生产中' && canReport}}" class="btn-primary" style="margin-top:14rpx" bindtap="reportOrder" data-id="{{item.id}}">工单报工</view>
+    <view wx:if="{{item.status === '生产中' && canReport && item.productionMode !== 'SCAN'}}" class="btn-primary" style="margin-top:14rpx" bindtap="reportOrder" data-id="{{item.id}}">工单报工</view>
+    <view wx:if="{{item.productionMode === 'SCAN'}}" class="muted" style="margin-top:14rpx">单板扫码工单：请在 Web“扫码过站”页面扫描板码逐站过站。</view>
   </view>
   <view class="card" wx:if="{{!loading && orders.length === 0}}">
     <view class="muted">暂无工单</view>

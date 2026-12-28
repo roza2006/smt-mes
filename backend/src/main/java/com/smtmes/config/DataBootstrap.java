@@ -34,6 +34,7 @@ public class DataBootstrap implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         runSchema();
         ensureProductionReportStepColumn();
+        ensureWorkOrderProductionModeColumn();
         seedDemoDataIfEmpty();
         authService.seedDefaults();
         metricsService.recalculateAll();
@@ -49,6 +50,19 @@ public class DataBootstrap implements ApplicationRunner {
                 Integer.class);
         if (count == null || count == 0) {
             jdbcTemplate.execute("alter table production_report add column step_code varchar(32) null after worker_name");
+        }
+    }
+
+    /**
+     * 兼容旧库：工单新增生产模式字段。QTY=按数量报工，SCAN=单板扫码过站。
+     */
+    private void ensureWorkOrderProductionModeColumn() {
+        Integer count = jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.columns " +
+                        "where table_schema = database() and table_name = 'work_order' and column_name = 'production_mode'",
+                Integer.class);
+        if (count == null || count == 0) {
+            jdbcTemplate.execute("alter table work_order add column production_mode varchar(16) not null default 'QTY' after status");
         }
     }
 

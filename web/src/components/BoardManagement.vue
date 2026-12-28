@@ -20,6 +20,11 @@
         <div class="value">{{ summary.reworked }}<span class="unit">块</span></div>
         <div class="kpi-hint">返修后已恢复</div>
       </div>
+      <div class="kpi-card kpi-accent kpi-accent-violet">
+        <div class="label">待生产 / 生产中</div>
+        <div class="value">{{ summary.wip }}<span class="unit">块</span></div>
+        <div class="kpi-hint">单板扫码工单在制板</div>
+      </div>
       <div class="kpi-card kpi-accent kpi-accent-slate">
         <div class="label">待处理 / 返修中</div>
         <div class="value">{{ summary.issue }}<span class="unit">块</span></div>
@@ -57,6 +62,8 @@
         </el-input>
         <el-select v-model="statusFilter" style="width: 160px">
           <el-option label="全部状态" value="全部" />
+          <el-option label="待生产" value="待生产" />
+          <el-option label="生产中" value="生产中" />
           <el-option label="良品" value="良品" />
           <el-option label="已返修" value="已返修" />
           <el-option label="待处理" value="待处理" />
@@ -188,6 +195,7 @@ const summary = computed(() => {
     total: list.length,
     good: count('良品'),
     reworked: count('已返修'),
+    wip: count('待生产') + count('生产中'),
     issue: count('待处理') + count('返修中')
   }
 })

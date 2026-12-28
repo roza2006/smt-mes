@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS work_order (
     plan_qty INT NOT NULL DEFAULT 0,
     done_qty INT NOT NULL DEFAULT 0,
     status VARCHAR(32) NOT NULL DEFAULT '已排产',
+    production_mode VARCHAR(16) NOT NULL DEFAULT 'QTY',
     line_name VARCHAR(64) DEFAULT 'SMT-1',
     current_step VARCHAR(80),
     fpy DECIMAL(5,2) DEFAULT 0,

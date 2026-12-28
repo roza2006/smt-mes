@@ -148,6 +148,11 @@ public class ProcessController {
             return out;
         }
         Map<String, Object> board = mapper.boardBySn(boardSn);
+        if (board == null && "SCAN".equals(String.valueOf(order.get("production_mode")))) {
+            out.put("success", false);
+            out.put("message", "单板扫码工单已在创建时生成板码，请使用已建档板码提交首件");
+            return out;
+        }
         if (board == null) {
             String productName = order.get("product_name") == null ? "PCBA" : String.valueOf(order.get("product_name"));
             mapper.insertBoard(boardSn, workOrderId, productName);

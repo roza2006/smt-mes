@@ -16,10 +16,12 @@ public interface MesMapper {
     @Select("select * from equipment order by sort_no, id")
     List<Map<String, Object>> equipmentList();
 
-    @Select("select * from work_order order by id desc")
+    @Select("select w.*, (select count(*) from board b where b.work_order_id = w.id) board_count " +
+            "from work_order w order by w.id desc")
     List<Map<String, Object>> workOrderList();
 
-    @Select("select * from work_order where id = #{id}")
+    @Select("select w.*, (select count(*) from board b where b.work_order_id = w.id) board_count " +
+            "from work_order w where w.id = #{id}")
     Map<String, Object> workOrderById(@Param("id") Long id);
 
     @Select("select * from work_order where order_no = #{orderNo}")
@@ -28,11 +30,12 @@ public interface MesMapper {
     @Select("select order_no from work_order where order_no like #{pattern}")
     List<String> workOrderNosByPrefix(@Param("pattern") String pattern);
 
-    @Insert("insert into work_order(order_no, product_name, plan_qty, done_qty, status, line_name, current_step, fpy, planned_start, planned_end) " +
-            "values(#{orderNo}, #{productName}, #{planQty}, 0, '已排产', #{lineName}, '待首件', 0, #{plannedStart}, #{plannedEnd})")
+    @Insert("insert into work_order(order_no, product_name, plan_qty, done_qty, status, production_mode, line_name, current_step, fpy, planned_start, planned_end) " +
+            "values(#{orderNo}, #{productName}, #{planQty}, 0, '已排产', #{productionMode}, #{lineName}, '待首件', 0, #{plannedStart}, #{plannedEnd})")
     int insertWorkOrder(@Param("orderNo") String orderNo,
                         @Param("productName") String productName,
                         @Param("planQty") int planQty,
+                        @Param("productionMode") String productionMode,
                         @Param("lineName") String lineName,
                         @Param("plannedStart") String plannedStart,
                         @Param("plannedEnd") String plannedEnd);
@@ -79,11 +82,22 @@ public interface MesMapper {
                     @Param("workOrderId") Long workOrderId,
                     @Param("productName") String productName);
 
+    @Insert("insert into board(board_sn, work_order_id, product_name, status, fpy) " +
+            "values(#{boardSn}, #{workOrderId}, #{productName}, #{status}, 100)")
+    int insertBoardWithStatus(@Param("boardSn") String boardSn,
+                              @Param("workOrderId") Long workOrderId,
+                              @Param("productName") String productName,
+                              @Param("status") String status);
+
     @Select("select * from board_material where board_sn = #{sn} order by id")
     List<Map<String, Object>> boardMaterials(@Param("sn") String sn);
 
     @Select("select * from board where work_order_id = #{workOrderId} order by id")
     List<Map<String, Object>> boardsByWorkOrder(@Param("workOrderId") Long workOrderId);
+
+    @Select("select count(distinct t.board_sn) from trace_event t join board b on b.board_sn = t.board_sn " +
+            "where b.work_order_id = #{workOrderId} and t.event_type = #{stepCode}")
+    int countBoardsPassedStep(@Param("workOrderId") Long workOrderId, @Param("stepCode") String stepCode);
 
     @Select("select * from material_setup where work_order_id = #{workOrderId} and check_result = '通过' order by setup_time, id")
     List<Map<String, Object>> passedMaterialSetupsByOrder(@Param("workOrderId") Long workOrderId);
@@ -108,6 +122,14 @@ public interface MesMapper {
     @Select("select * from trace_event where board_sn = #{sn} order by event_time, id")
     List<Map<String, Object>> traceEvents(@Param("sn") String sn);
 
+    @Select("select count(*) from trace_event where board_sn = #{boardSn} and event_type = #{eventType}")
+    int traceEventCount(@Param("boardSn") String boardSn, @Param("eventType") String eventType);
+
+    @Select("select * from trace_event where work_order_id = #{workOrderId} " +
+            "and event_type in ('PRINT','SPI','MOUNT','REFLOW','AOI','FCT') " +
+            "order by event_time desc, id desc limit 50")
+    List<Map<String, Object>> recentStepEventsByOrder(@Param("workOrderId") Long workOrderId);
+
     @Select("select * from inspection_record where board_sn = #{sn} order by inspect_time, id")
     List<Map<String, Object>> inspectionsByBoard(@Param("sn") String sn);
 
@@ -122,6 +144,9 @@ public interface MesMapper {
 
     @Select("select * from defect_record where id = #{id}")
     Map<String, Object> defectById(@Param("id") Long id);
+
+    @Select("select count(*) from defect_record where board_sn = #{boardSn} and status in ('待处理', '返修中')")
+    int countOpenDefectsByBoard(@Param("boardSn") String boardSn);
 
     @Select("select count(*) from defect_record where board_sn = #{boardSn} and defect_type = #{defectType} " +
             "and coalesce(position, '') = #{position} and status in ('待处理', '返修中')")

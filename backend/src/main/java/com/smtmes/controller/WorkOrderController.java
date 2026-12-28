@@ -3,6 +3,7 @@ package com.smtmes.controller;
 import com.smtmes.auth.AuthContext;
 import com.smtmes.auth.CurrentUser;
 import com.smtmes.mapper.MesMapper;
+import com.smtmes.service.BoardService;
 import com.smtmes.service.MetricsService;
 import com.smtmes.service.RealtimeHub;
 import com.smtmes.util.CamelCase;
@@ -36,11 +37,14 @@ public class WorkOrderController {
     private final MesMapper mapper;
     private final MetricsService metricsService;
     private final RealtimeHub hub;
+    private final BoardService boardService;
 
-    public WorkOrderController(MesMapper mapper, MetricsService metricsService, RealtimeHub hub) {
+    public WorkOrderController(MesMapper mapper, MetricsService metricsService, RealtimeHub hub,
+                               BoardService boardService) {
         this.mapper = mapper;
         this.metricsService = metricsService;
         this.hub = hub;
+        this.boardService = boardService;
     }
 
     @GetMapping
@@ -101,8 +105,18 @@ public class WorkOrderController {
             return out;
         }
 
+        String productionMode = text(body.get("productionMode")).toUpperCase();
+        if (!"SCAN".equals(productionMode)) {
+            productionMode = "QTY";
+        }
+        if ("SCAN".equals(productionMode) && planQty > 2000) {
+            out.put("success", false);
+            out.put("message", "单板扫码模式的计划数量不能超过 2000");
+            return out;
+        }
+
         String lineName = text(body.get("lineName"));
-        mapper.insertWorkOrder(orderNo, productName, planQty,
+        mapper.insertWorkOrder(orderNo, productName, planQty, productionMode,
                 lineName.isEmpty() ? "SMT-1" : lineName,
                 optionalText(body.get("plannedStart")), optionalText(body.get("plannedEnd")));
         Map<String, Object> created = mapper.workOrderByNo(orderNo);
@@ -113,16 +127,27 @@ public class WorkOrderController {
         if (sourceBomId != null) {
             mapper.copyBomItems(sourceBomId, id);
         }
+        int generatedBoards = 0;
+        if ("SCAN".equals(productionMode)) {
+            String operator = AuthContext.displayName();
+            if (operator == null || operator.isBlank()) {
+                operator = "管理员";
+            }
+            generatedBoards = boardService.generateBoards(id, productName, planQty, operator, "待生产").size();
+        }
 
         Map<String, Object> order = CamelCase.map(mapper.workOrderById(id));
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("orderId", id);
         payload.put("orderNo", orderNo);
+        payload.put("productionMode", productionMode);
         hub.publish("work_order_create", payload);
 
         out.put("success", true);
-        out.put("message", "工单已创建：" + orderNo);
+        out.put("message", "工单已创建：" + orderNo
+                + ("SCAN".equals(productionMode) ? "，已生成 " + generatedBoards + " 个板码" : ""));
         out.put("order", order);
+        out.put("generatedBoards", generatedBoards);
         return out;
     }
 

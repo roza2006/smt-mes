@@ -56,6 +56,11 @@ public class BoardController {
             out.put("message", "工单不存在");
             return out;
         }
+        if ("SCAN".equals(String.valueOf(order.get("production_mode")))) {
+            out.put("success", false);
+            out.put("message", "单板扫码工单已按计划生成完整板码，不能手工新增");
+            return out;
+        }
 
         String boardSn = text(body == null ? null : body.get("boardSn")).toUpperCase();
         if (boardSn.length() > 64) {

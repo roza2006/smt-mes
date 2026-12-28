@@ -66,6 +66,7 @@ import Login from './components/Login.vue'
 import Dashboard from './components/Dashboard.vue'
 import DigitalTwin from './components/DigitalTwin.vue'
 import WorkOrders from './components/WorkOrders.vue'
+import StationScan from './components/StationScan.vue'
 import Traceability from './components/Traceability.vue'
 import BoardManagement from './components/BoardManagement.vue'
 import QualityFlow from './components/QualityFlow.vue'
@@ -80,6 +81,7 @@ const active = ref(new URLSearchParams(window.location.search).get('page') || 'd
 const pages = {
   dashboard: Dashboard,
   orders: WorkOrders,
+  station: StationScan,
   trace: Traceability,
   boards: BoardManagement,
   process: QualityFlow,
@@ -94,6 +96,7 @@ const menuAll = [
   { index: 'twin', icon: '◈', label: '3D 大屏' },
   { index: 'dashboard', icon: '▦', label: '车间总览' },
   { index: 'orders', icon: '▤', label: '工单执行' },
+  { index: 'station', icon: '⌁', label: '扫码过站' },
   { index: 'trace', icon: '⌕', label: '质量追溯' },
   { index: 'boards', icon: '▥', label: '板码管理' },
   { index: 'process', icon: '⚙', label: '防错执行' },
@@ -107,7 +110,7 @@ const menuAll = [
 const roleMenus = {
   ADMIN: menuAll.map(m => m.index),
   QUALITY: menuAll.filter(m => m.index !== 'users').map(m => m.index),
-  OPERATOR: ['twin', 'dashboard', 'orders', 'trace', 'process', 'attendance']
+  OPERATOR: ['twin', 'dashboard', 'orders', 'station', 'trace', 'process', 'attendance']
 }
 
 const isLoggedIn = computed(() => Boolean(authState.token && authState.user))

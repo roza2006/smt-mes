@@ -64,6 +64,9 @@ public class MetricsService {
         if (order == null) {
             throw new IllegalStateException("工单不存在");
         }
+        if ("SCAN".equals(str(order.get("production_mode")))) {
+            throw new IllegalStateException("该工单已启用单板扫码模式，请使用扫码过站");
+        }
         String status = str(order.get("status"));
         if ("首件不合格".equals(status)) {
             throw new IllegalStateException("工单首件不合格，已锁定，不能报工");
@@ -139,6 +142,16 @@ public class MetricsService {
         out.put("traceBoards", traceBoards);
         out.put("workDate", today());
         return out;
+    }
+
+    /**
+     * 单板扫码模式：最终工序过站时，把本次完成产出计入当前操作员，并刷新工单 FPY。
+     */
+    public double applyFinalScan(Long workOrderId, CurrentUser user) {
+        if (user != null && user.workerNo() != null && !user.workerNo().isBlank()) {
+            adjustPerformance(user.workerNo(), user.displayName(), 1, 0);
+        }
+        return recalculateWorkOrderFpy(workOrderId);
     }
 
     public void applyRework(CurrentUser user, Long workOrderId) {

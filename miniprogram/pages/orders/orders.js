@@ -43,6 +43,10 @@ Page({
     const id = e.currentTarget.dataset.id
     const order = this.data.orders.find(o => String(o.id) === String(id))
     if (!order) return
+    if (order.productionMode === 'SCAN') {
+      wx.showToast({ title: '单板扫码工单请在 Web 扫码过站', icon: 'none' })
+      return
+    }
     const remaining = Math.max(0, Number(order.planQty || 0) - Number(order.doneQty || 0))
     wx.showModal({
       title: '工单报工 · ' + order.orderNo + (order.currentStep ? ' · ' + order.currentStep : ''),
