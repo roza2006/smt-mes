@@ -1,8 +1,12 @@
 package com.smtmes.controller;
 
 import com.smtmes.mapper.MesMapper;
+import com.smtmes.service.RealtimeHub;
 import com.smtmes.util.CamelCase;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,14 +23,37 @@ import java.util.TreeMap;
 @RequestMapping("/api/quality")
 public class QualityController {
     private final MesMapper mapper;
+    private final RealtimeHub hub;
 
-    public QualityController(MesMapper mapper) {
+    public QualityController(MesMapper mapper, RealtimeHub hub) {
         this.mapper = mapper;
+        this.hub = hub;
     }
 
     @GetMapping("/defects")
     public List<Map<String, Object>> defects() {
         return CamelCase.list(mapper.defects());
+    }
+
+    @PutMapping("/defects/{id}/photo")
+    public Map<String, Object> updateDefectPhoto(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (mapper.defectById(id) == null) {
+            out.put("success", false);
+            out.put("message", "缺陷记录不存在");
+            return out;
+        }
+        String photoUrl = body == null || body.get("photoUrl") == null
+                ? ""
+                : String.valueOf(body.get("photoUrl")).trim();
+        mapper.updateDefectPhoto(id, photoUrl);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("defectId", id);
+        hub.publish("defect_photo", payload);
+        out.put("success", true);
+        out.put("message", photoUrl.isEmpty() ? "缺陷照片已删除" : "缺陷照片已更新");
+        out.put("photoUrl", photoUrl);
+        return out;
     }
 
     @GetMapping("/params")

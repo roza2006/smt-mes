@@ -169,18 +169,28 @@
         </el-table-column>
         <el-table-column prop="reporter" label="上报人" width="90" />
         <el-table-column prop="reportTime" label="上报时间" width="160" />
+        <el-table-column label="操作" width="110" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="choosePhoto(row)">{{ row.photoUrl ? '换图' : '补图' }}</el-button>
+            <el-button v-if="row.photoUrl" link type="danger" @click="removePhoto(row)">删图</el-button>
+          </template>
+        </el-table-column>
       </el-table>
     </el-card>
+    <input ref="photoInput" type="file" accept="image/*" style="display:none" @change="onPhotoSelected" />
   </div>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as echarts from 'echarts'
-import { getQuality, subscribeUpdates } from '../api'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import api, { getQuality, subscribeUpdates } from '../api'
 import PageHeader from './PageHeader.vue'
 
 const data = ref({})
+const photoInput = ref(null)
+const photoTargetId = ref(null)
 let offUpdates = null
 const paretoEl = ref(null)
 const fpyEl = ref(null)
@@ -253,6 +263,60 @@ function defectStatusType(s) {
   if (s === '已返修' || s === '已关闭') return 'success'
   if (s === '已报废') return 'danger'
   return 'info'
+}
+
+function choosePhoto(row) {
+  photoTargetId.value = row.id
+  if (photoInput.value) {
+    photoInput.value.value = ''
+    photoInput.value.click()
+  }
+}
+
+async function onPhotoSelected(event) {
+  const file = event.target.files && event.target.files[0]
+  if (!file) return
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const { data: upload } = await api.post('/files/upload', form)
+    if (!upload.success) {
+      ElMessage.error(upload.message || '照片上传失败')
+      return
+    }
+    const { data } = await api.put(`/quality/defects/${photoTargetId.value}/photo`, { photoUrl: upload.url })
+    if (!data.success) {
+      ElMessage.error(data.message || '照片更新失败')
+      return
+    }
+    ElMessage.success(data.message || '缺陷照片已更新')
+    await load()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || e.message || '照片更新失败')
+  }
+}
+
+async function removePhoto(row) {
+  try {
+    await ElMessageBox.confirm('确定删除这条缺陷的照片吗？', '删除照片', {
+      type: 'warning',
+      confirmButtonText: '确定删除',
+      cancelButtonText: '取消'
+    })
+  } catch (e) {
+    return
+  }
+  try {
+    const { data } = await api.put(`/quality/defects/${row.id}/photo`, { photoUrl: '' })
+    if (!data.success) {
+      ElMessage.error(data.message || '删除失败')
+      return
+    }
+    ElMessage.success(data.message || '缺陷照片已删除')
+    await load()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '删除失败')
+  }
 }
 
 function renderCharts() {

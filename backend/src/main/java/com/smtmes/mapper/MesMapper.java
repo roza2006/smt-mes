@@ -145,6 +145,9 @@ public interface MesMapper {
     @Select("select * from defect_record where id = #{id}")
     Map<String, Object> defectById(@Param("id") Long id);
 
+    @Update("update defect_record set photo_url = #{photoUrl} where id = #{id}")
+    int updateDefectPhoto(@Param("id") Long id, @Param("photoUrl") String photoUrl);
+
     @Select("select count(*) from defect_record where board_sn = #{boardSn} and status in ('待处理', '返修中')")
     int countOpenDefectsByBoard(@Param("boardSn") String boardSn);
 
