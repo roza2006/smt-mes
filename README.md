@@ -123,7 +123,7 @@ npm.cmd run dev
 
 1. 打开微信开发者工具；
 2. 导入项目：`E:\iot-project\smt-mes\miniprogram`；
-3. AppID：仓库当前写的是 `wxe618bc0e3dd94f30`；请确认它是正式小程序 AppID，不是“小程序测试号”；测试号/`touristappid` 只能自己调试；
+3. AppID：仓库当前写的是正式小程序 AppID `wx051b3b8162417dcb`；测试号/`touristappid` 只能自己调试；真机调试/体验版请用正式 AppID 并把同学加为开发者；
 4. 详情 → 本地设置 → 勾选“不校验合法域名”；
 5. 后端保持运行在 `http://127.0.0.1:8090`；
 6. 编译后：
