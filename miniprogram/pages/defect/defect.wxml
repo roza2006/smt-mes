@@ -3,6 +3,7 @@
     <view class="card-title">缺陷上报</view>
     <view class="muted">板码</view>
     <input class="input" placeholder="SN-20261226-0003" value="{{boardSn}}" bindinput="onBoardInput" />
+    <view class="btn-outline" bindtap="scanBoard">扫描板码</view>
 
     <view class="muted" style="margin-top:20rpx">缺陷类型</view>
     <picker mode="selector" range="{{defectTypes}}" value="{{defectIndex}}" bindchange="onTypeChange">

@@ -23,6 +23,20 @@ Page({
     }
   },
 
+  scanBoard() {
+    wx.scanCode({
+      onlyFromCamera: false,
+      scanType: ['qrCode', 'barCode'],
+      success: (res) => {
+        this.setData({ boardSn: String(res.result || '').trim().toUpperCase() })
+        wx.showToast({ title: '板码已填入', icon: 'success' })
+      },
+      fail: () => {
+        wx.showToast({ title: '扫码未成功，请手动输入板码', icon: 'none' })
+      }
+    })
+  },
+
   onBoardInput(e) { this.setData({ boardSn: e.detail.value }) },
   onPositionInput(e) { this.setData({ position: e.detail.value }) },
   onDescriptionInput(e) { this.setData({ description: e.detail.value }) },
@@ -85,7 +99,7 @@ Page({
     this.setData({ submitting: true })
     try {
       const res = await api.post('/mini/report-defect', {
-        boardSn: d.boardSn.trim(),
+        boardSn: d.boardSn.trim().toUpperCase(),
         defectType: d.defectTypes[d.defectIndex],
         severity: d.severities[d.severityIndex],
         position: d.position,
