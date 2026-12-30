@@ -2,7 +2,7 @@
   <view class="hero">
     <view class="hero-title">SMT 现场执行端</view>
     <view class="hero-sub" wx:if="{{currentUser}}">当前员工：{{currentUser.displayName}} · {{currentUser.workerNo}}</view>
-    <view class="hero-sub">扫码追溯 · 缺陷上报 · 工单查看\n扫码或输入板码，查看这块 PCBA 的全链路生产履历</view>
+    <view class="hero-sub">扫码过站 · 扫码追溯 · 缺陷上报\n扫码或输入板码，完成工位过站或查看 PCBA 全链路履历</view>
   </view>
 
   <view class="card">
@@ -14,7 +14,8 @@
 
   <view class="card">
     <view class="card-title">现场作业</view>
-    <view class="btn-primary" bindtap="goDefect">缺陷上报（拍照/填缺陷）</view>
+    <view class="btn-primary" bindtap="goStation">扫码过站（工位扫描）</view>
+    <view class="btn-outline" bindtap="goDefect">缺陷上报（拍照/填缺陷）</view>
     <view class="btn-outline" bindtap="goRework">返修 / 复检</view>
     <view class="btn-outline" bindtap="goProcess">上料核对 / 首件检验</view>
     <view class="btn-outline" bindtap="goOrders">查看工单执行</view>

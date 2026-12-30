@@ -3,6 +3,7 @@
     "pages/login/login",
     "pages/index/index",
     "pages/orders/orders",
+    "pages/station/station",
     "pages/trace/trace",
     "pages/defect/defect",
     "pages/rework/rework",

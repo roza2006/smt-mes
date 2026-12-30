@@ -58,6 +58,10 @@ Page({
     this.gotoTrace(this.data.inputSn.trim())
   },
 
+  goStation() {
+    wx.navigateTo({ url: '/pages/station/station' })
+  },
+
   goDefect() {
     wx.navigateTo({ url: '/pages/defect/defect' })
   },

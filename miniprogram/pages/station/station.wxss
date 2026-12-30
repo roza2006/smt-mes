@@ -1,0 +1,50 @@
+/* 工位扫码过站页面 */
+
+.result-card {
+  margin-top: 20rpx;
+  padding: 20rpx;
+  border-radius: 14rpx;
+}
+
+.result-success {
+  background: #ecfdf5;
+  border: 2rpx solid #a7f3d0;
+}
+
+.result-error {
+  background: #fef2f2;
+  border: 2rpx solid #fecaca;
+}
+
+.result-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.result-success .result-title { color: #166534; }
+.result-error .result-title { color: #991b1b; }
+
+.wip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+
+.wip-step {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.wip-code {
+  margin-left: 10rpx;
+  font-size: 22rpx;
+}
+
+.wip-count {
+  color: #0f766e;
+  font-size: 26rpx;
+  font-weight: 700;
+}

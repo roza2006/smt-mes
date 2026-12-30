@@ -1,0 +1,50 @@
+<view class="container">
+  <view class="hero">
+    <view class="hero-title">工位扫码过站</view>
+    <view class="hero-sub" wx:if="{{currentUser}}">当前员工：{{currentUser.displayName}} · {{currentUser.workerNo}}</view>
+    <view class="hero-sub">扫描板码 → 自动记录当前工序 → 实时更新工单 WIP\n系统自动校验前序工序、未关闭缺陷和上料完整状态</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">1. 选择生产工单</view>
+    <picker mode="selector" range="{{orders}}" range-key="orderNo" value="{{orderIndex}}" bindchange="onOrderChange">
+      <view class="input" wx:if="{{orders.length}}">{{orders[orderIndex].orderNo}} · {{orders[orderIndex].status}}</view>
+      <view class="muted" wx:else>暂无单板扫码工单</view>
+    </picker>
+    <view class="muted" wx:if="{{orders.length}}" style="margin-top:10rpx">{{orders[orderIndex].productName}}</view>
+    <view class="muted" wx:if="{{orders.length}}" style="margin-top:8rpx">完成 {{orders[orderIndex].doneQty}} / {{orders[orderIndex].planQty}} · 当前工序：{{orders[orderIndex].currentStep || '-'}}</view>
+  </view>
+
+  <view class="card" wx:if="{{orders.length && steps.length}}">
+    <view class="card-title">2. 选择工位 / 工序</view>
+    <picker mode="selector" range="{{steps}}" range-key="stepName" value="{{stepIndex}}" bindchange="onStepChange">
+      <view class="input">{{steps[stepIndex].stepName}} · {{steps[stepIndex].stepCode}}</view>
+    </picker>
+    <view class="muted" style="margin-top:10rpx">本工序已过站 {{steps[stepIndex].passed}} / {{steps[stepIndex].boardTotal}} 块</view>
+  </view>
+
+  <view class="card" wx:if="{{orders.length && steps.length}}">
+    <view class="card-title">3. 扫描板码过站</view>
+    <view class="btn-primary" bindtap="scanBoard">扫一扫板码并过站</view>
+    <input class="input" placeholder="扫码失败时可手动输入板码，如 SN-20261228-0004" value="{{boardSn}}" bindinput="onBoardInput" />
+    <view class="btn-outline" bindtap="submitManual">手动输入后过站</view>
+    <view wx:if="{{lastResult}}" class="result-card {{lastResult.success ? 'result-success' : 'result-error'}}">
+      <view class="result-title">{{lastResult.message}}</view>
+      <view class="muted" style="margin-top:8rpx">{{lastResult.boardSn}} · {{lastResult.stepName}} · {{lastResult.operator}}</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{wip}}">
+    <view class="card-title">当前工单 WIP</view>
+    <view class="muted" style="margin-bottom:10rpx">状态：{{wip.order.status}} · 当前工序：{{wip.order.currentStep || '-'}}</view>
+    <view class="wip-row" wx:for="{{wip.steps}}" wx:key="stepCode">
+      <view>
+        <text class="wip-step">{{item.stepName}}</text>
+        <text class="muted wip-code">{{item.stepCode}}</text>
+      </view>
+      <text class="wip-count">{{item.passed}} / {{item.boardTotal}}</text>
+    </view>
+    <view class="muted" wx:if="{{wip.order.status === '已排产'}}" style="margin-top:12rpx">首件尚未通过，过站前请先完成首件检验。</view>
+    <view class="muted" wx:if="{{orders.length && steps.length}}" style="margin-top:12rpx">提示：如果扫码后提示前序未完成，请先选择正确的当前工序。</view>
+  </view>
+</view>

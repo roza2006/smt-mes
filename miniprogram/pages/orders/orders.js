@@ -39,12 +39,17 @@ Page({
     wx.navigateTo({ url: '/pages/trace/trace?sn=' + encodeURIComponent(sn) })
   },
 
+  goStation(e) {
+    const id = e.currentTarget.dataset.id
+    wx.navigateTo({ url: '/pages/station/station?orderId=' + id })
+  },
+
   reportOrder(e) {
     const id = e.currentTarget.dataset.id
     const order = this.data.orders.find(o => String(o.id) === String(id))
     if (!order) return
     if (order.productionMode === 'SCAN') {
-      wx.showToast({ title: '单板扫码工单请在 Web 扫码过站', icon: 'none' })
+      wx.showToast({ title: '单板扫码工单请在小程序扫码过站', icon: 'none' })
       return
     }
     const remaining = Math.max(0, Number(order.planQty || 0) - Number(order.doneQty || 0))
