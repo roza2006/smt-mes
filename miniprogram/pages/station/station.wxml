@@ -21,6 +21,7 @@
       <view class="input">{{steps[stepIndex].stepName}} · {{steps[stepIndex].stepCode}}</view>
     </picker>
     <view class="muted" style="margin-top:10rpx">本工序已过站 {{steps[stepIndex].passed}} / {{steps[stepIndex].boardTotal}} 块</view>
+    <view class="muted" style="margin-top:8rpx">每块板必须按工艺顺序过站；不同板之间互不等待，可以分别推进。</view>
   </view>
 
   <view class="card" wx:if="{{orders.length && steps.length}}">

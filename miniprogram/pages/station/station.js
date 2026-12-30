@@ -23,7 +23,7 @@ Page({
   onShow() {
     this.setData({ currentUser: api.getUser() || null })
     if (this.data.orders.length) {
-      this.loadWip(this.data.orders[this.data.orderIndex].id)
+      this.loadWip(this.data.orders[this.data.orderIndex].id, false)
     }
   },
 
@@ -42,7 +42,7 @@ Page({
       }
       this.setData({ orders, orderIndex })
       if (orders.length) {
-        await this.loadWip(orders[orderIndex].id)
+        await this.loadWip(orders[orderIndex].id, true)
       }
     } catch (e) {
       wx.showToast({ title: '加载工单失败', icon: 'none' })
@@ -51,12 +51,15 @@ Page({
     }
   },
 
-  async loadWip(workOrderId) {
+  async loadWip(workOrderId, resetStep) {
     try {
       const data = await api.get('/station/wip?workOrderId=' + workOrderId)
       const steps = data.steps || []
-      let stepIndex = steps.findIndex(s => Number(s.passed || 0) < Number(s.boardTotal || 0))
-      if (stepIndex < 0) stepIndex = 0
+      let stepIndex = this.data.stepIndex
+      if (resetStep || stepIndex >= steps.length) {
+        stepIndex = steps.findIndex(s => Number(s.passed || 0) < Number(s.boardTotal || 0))
+        if (stepIndex < 0) stepIndex = 0
+      }
       const orders = this.data.orders.slice()
       if (data.order && orders[this.data.orderIndex]) {
         orders[this.data.orderIndex] = Object.assign({}, orders[this.data.orderIndex], data.order)
@@ -70,7 +73,7 @@ Page({
   onOrderChange(e) {
     const idx = Number(e.detail.value)
     this.setData({ orderIndex: idx, lastResult: null })
-    this.loadWip(this.data.orders[idx].id)
+    this.loadWip(this.data.orders[idx].id, true)
   },
 
   onStepChange(e) {
@@ -137,7 +140,7 @@ Page({
         toastTitle = '过站成功'
         toastIcon = 'success'
         this.setData({ boardSn: '' })
-        await this.loadWip(order.id)
+        await this.loadWip(order.id, false)
       } else {
         toastTitle = '过站失败'
       }
