@@ -380,6 +380,11 @@ body {
   width: 280px;
 }
 
+/* 图片预览工具栏独立占位，避免压在图片内容上 */
+.el-image-viewer__wrapper .el-image-viewer__canvas {
+  height: calc(100% - 72px);
+}
+
 @media (max-width: 1200px) {
   .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dash-grid, .dash-row, .two-col { grid-template-columns: 1fr; }

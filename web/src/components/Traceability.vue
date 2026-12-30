@@ -118,7 +118,7 @@
           <el-table-column prop="description" label="描述" min-width="220" />
           <el-table-column label="照片" width="70">
             <template #default="{ row }">
-              <el-image v-if="row.photoUrl" :src="row.photoUrl" :preview-src-list="[row.photoUrl]" fit="cover"
+              <el-image v-if="row.photoUrl" :src="row.photoUrl" :preview-src-list="[row.photoUrl]" preview-teleported fit="cover"
                         style="width:44px;height:44px;border-radius:6px" />
               <span v-else class="muted">-</span>
             </template>
@@ -172,7 +172,7 @@
           <el-table-column prop="defectType" label="缺陷" width="80" />
           <el-table-column label="照片" width="70">
             <template #default="{ row }">
-              <el-image v-if="row.photoUrl" :src="row.photoUrl" :preview-src-list="[row.photoUrl]" fit="cover"
+              <el-image v-if="row.photoUrl" :src="row.photoUrl" :preview-src-list="[row.photoUrl]" preview-teleported fit="cover"
                         style="width:44px;height:44px;border-radius:6px" />
               <span v-else class="muted">-</span>
             </template>
