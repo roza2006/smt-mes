@@ -158,7 +158,18 @@
         <el-table-column label="照片" width="70">
           <template #default="{ row }">
             <el-image v-if="row.photoUrl" :src="row.photoUrl" :preview-src-list="[row.photoUrl]" fit="cover"
-                      style="width:44px;height:44px;border-radius:6px" />
+                      style="width:44px;height:44px;border-radius:6px">
+              <template #toolbar="toolbar">
+                <el-button link size="small" style="color:#fff;margin:0 6px" @click.stop="choosePhoto(row)">换图</el-button>
+                <el-button link size="small" style="color:#ff9c9c;margin:0 6px" @click.stop="removePhoto(row)">删图</el-button>
+                <i class="el-image-viewer__actions__divider"></i>
+                <el-icon @click.stop="toolbar.actions('zoomOut')"><ZoomOut /></el-icon>
+                <el-icon @click.stop="toolbar.actions('zoomIn')"><ZoomIn /></el-icon>
+                <i class="el-image-viewer__actions__divider"></i>
+                <el-icon @click.stop="toolbar.actions('anticlockwise')"><RefreshLeft /></el-icon>
+                <el-icon @click.stop="toolbar.actions('clockwise')"><RefreshRight /></el-icon>
+              </template>
+            </el-image>
             <span v-else class="muted">-</span>
           </template>
         </el-table-column>
@@ -185,6 +196,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { RefreshLeft, RefreshRight, ZoomIn, ZoomOut } from '@element-plus/icons-vue'
 import api, { getQuality, subscribeUpdates } from '../api'
 import PageHeader from './PageHeader.vue'
 
