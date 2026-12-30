@@ -144,9 +144,9 @@
         <div v-if="isScanMode" class="wo-report-box">
           <div class="wo-report-head">
             <span class="wo-report-title">单板扫码工单</span>
-            <el-button size="small" type="primary" @click="goStation">去扫码过站</el-button>
+            <el-button size="small" type="primary" @click="goStation">查看过站监控</el-button>
           </div>
-          <div class="muted">该工单已按计划生成板码，请扫描板码逐站过站；完成数量由最终工序过站板数自动统计。</div>
+          <div class="muted">工人在小程序“扫码过站”中扫描板码过站；Web 端用于 WIP 监控和异常手动过站。完成数量由最终工序过站板数自动统计。</div>
         </div>
 
         <div v-else-if="canReport" class="wo-report-box">

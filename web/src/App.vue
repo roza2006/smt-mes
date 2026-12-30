@@ -96,7 +96,7 @@ const menuAll = [
   { index: 'twin', icon: '◈', label: '3D 大屏' },
   { index: 'dashboard', icon: '▦', label: '车间总览' },
   { index: 'orders', icon: '▤', label: '工单执行' },
-  { index: 'station', icon: '⌁', label: '扫码过站' },
+  { index: 'station', icon: '⌁', label: '过站监控' },
   { index: 'trace', icon: '⌕', label: '质量追溯' },
   { index: 'boards', icon: '▥', label: '板码管理' },
   { index: 'process', icon: '⚙', label: '防错执行' },

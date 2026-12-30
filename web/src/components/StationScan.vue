@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <PageHeader title="扫码过站" subtitle="单板 SN 驱动 · 防跳站 · WIP 自动统计" icon="⌁">
+    <PageHeader title="过站监控" subtitle="工位过站由小程序完成 · 本页负责 WIP 监控与异常手动过站" icon="⌁">
       <el-tag size="small" effect="dark" round :type="currentOrder?.status === '生产中' ? 'success' : 'info'">
         {{ currentOrder?.status || '未选择工单' }}
       </el-tag>
@@ -41,8 +41,8 @@
     <el-card v-else>
       <template #header>
         <div class="card-title-row">
-          <span>扫描过站</span>
-          <span class="muted">扫码枪输入板码后回车，或手动输入；系统按工艺路线校验前序工序</span>
+          <span>手动过站（异常处理）</span>
+          <span class="muted">正常生产由工人在小程序“扫码过站”完成；本处仅用于管理员/质检异常处理</span>
         </div>
       </template>
       <div class="station-form">
@@ -65,14 +65,14 @@
           <el-form-item label="板码">
             <el-input
               v-model="boardSn"
-              placeholder="扫描或输入板码，如 SN-20261228-0001"
+              placeholder="手动输入板码，如 SN-20261228-0001"
               clearable
               @keyup.enter="scan"
               @input="boardSn = boardSn.toUpperCase()"
             />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" :loading="scanning" :disabled="!canScan" @click="scan">确认过站</el-button>
+            <el-button type="primary" :loading="scanning" :disabled="!canScan" @click="scan">确认手动过站</el-button>
             <span class="muted" style="margin-left: 10px">当前工单状态：{{ currentOrder?.status || '-' }}</span>
           </el-form-item>
         </el-form>
@@ -83,7 +83,7 @@
         type="warning"
         :closable="false"
         show-icon
-        :title="currentOrder.status === '已排产' ? '请先完成首件检验' : '当前工单不能扫码过站'"
+        :title="currentOrder.status === '已排产' ? '请先完成首件检验' : '当前工单不能手动过站'"
         :description="currentOrder.status === '已排产' ? '首件合格后工单进入生产中，再扫描板码过站。' : '已暂停、首件不合格或已完工的工单不能继续过站。'"
         style="margin-top: 4px"
       />
@@ -204,7 +204,7 @@ async function scan() {
     } else if (!selectedOrderId.value || !stepCode.value) {
       ElMessage.warning('请先选择工单和工序')
     } else {
-      ElMessage.warning('当前工单不能扫码过站')
+      ElMessage.warning('当前工单不能手动过站')
     }
     return
   }
