@@ -259,8 +259,8 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   padding: 16px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #f0fdfa, #f8fafc);
-  border: 1px solid #ccfbf1;
+  background: linear-gradient(135deg, #eef6f2, #f8f5ef);
+  border: 1px solid #dff3ee;
 }
 
 .attendance-person {
@@ -279,19 +279,19 @@ onBeforeUnmount(() => {
   color: #fff;
   font-size: 18px;
   font-weight: 700;
-  background: linear-gradient(135deg, #0f766e, #14b8a6);
+  background: linear-gradient(135deg, #0b6b5d, #2a9383);
   box-shadow: 0 8px 18px rgba(13, 148, 136, 0.22);
 }
 
 .attendance-name {
   font-size: 17px;
   font-weight: 700;
-  color: #0f172a;
+  color: #0b0c0e;
 }
 
 .attendance-meta {
   margin-top: 3px;
-  color: #64748b;
+  color: #6e6a60;
   font-size: 12px;
 }
 
@@ -303,7 +303,7 @@ onBeforeUnmount(() => {
 }
 
 .attendance-open {
-  color: #0f766e;
+  color: #0b6b5d;
   font-weight: 600;
   font-size: 13px;
 }
@@ -312,9 +312,9 @@ onBeforeUnmount(() => {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  color: #0f766e;
-  background: #f0fdfa;
-  border: 1px solid #99f6e4;
+  color: #0b6b5d;
+  background: #eef6f2;
+  border: 1px solid #bfeee3;
   font-size: 12px;
 }
 

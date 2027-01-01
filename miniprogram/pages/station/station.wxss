@@ -7,13 +7,13 @@
 }
 
 .result-success {
-  background: #ecfdf5;
-  border: 2rpx solid #a7f3d0;
+  background: #eef6f2;
+  border: 2rpx solid #cfe9e1;
 }
 
 .result-error {
-  background: #fef2f2;
-  border: 2rpx solid #fecaca;
+  background: #faeeec;
+  border: 2rpx solid #ecd3cf;
 }
 
 .result-title {
@@ -22,15 +22,15 @@
   line-height: 1.5;
 }
 
-.result-success .result-title { color: #166534; }
-.result-error .result-title { color: #991b1b; }
+.result-success .result-title { color: #2f6d4d; }
+.result-error .result-title { color: #8f3d38; }
 
 .wip-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 16rpx 0;
-  border-bottom: 2rpx solid #f1f5f9;
+  border-bottom: 2rpx solid #efeae0;
 }
 
 .wip-step {
@@ -44,7 +44,7 @@
 }
 
 .wip-count {
-  color: #0f766e;
+  color: #0e7c6b;
   font-size: 26rpx;
   font-weight: 700;
 }

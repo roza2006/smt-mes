@@ -661,7 +661,7 @@ onBeforeUnmount(() => {
 .base-progress-text {
   width: 38px;
   text-align: right;
-  color: #64748b;
+  color: #6e6a60;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }

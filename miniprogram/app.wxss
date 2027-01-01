@@ -1,87 +1,99 @@
 page {
-  background: #f4f6f9;
-  color: #172033;
-  font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+  background: #f4f1ea;
+  color: #0b0c0e;
+  font-family: -apple-system, BlinkMacSystemFont, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 14px;
+  -webkit-font-smoothing: antialiased;
 }
 
 .container {
-  padding: 24rpx 24rpx 40rpx;
+  padding: 24rpx 24rpx 48rpx;
 }
 
 .hero {
-  background: #0f172a;
-  color: #e2e8f0;
-  border-radius: 20rpx;
-  padding: 28rpx;
+  background: linear-gradient(160deg, #070a0f 0%, #0c1016 60%, #06080c 100%);
+  color: #f4f1ea;
+  border: 1rpx solid rgba(244, 241, 234, 0.08);
+  border-radius: 24rpx;
+  padding: 32rpx 28rpx;
   margin-bottom: 24rpx;
 }
 
 .hero-title {
-  font-size: 34rpx;
+  font-size: 36rpx;
   font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.5rpx;
 }
 
 .hero-sub {
   margin-top: 10rpx;
-  color: #94a3b8;
+  color: rgba(244, 241, 234, 0.55);
   font-size: 24rpx;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
 .card {
-  background: #fff;
-  border-radius: 18rpx;
-  padding: 24rpx;
+  background: #fffdf9;
+  border: 1rpx solid #e6e0d5;
+  border-radius: 22rpx;
+  padding: 26rpx;
   margin-bottom: 20rpx;
-  box-shadow: 0 4rpx 20rpx rgba(15, 23, 42, 0.04);
+  box-shadow: 0 16rpx 40rpx rgba(11, 12, 14, 0.05);
 }
 
 .card-title {
-  font-size: 28rpx;
-  font-weight: 700;
+  font-size: 30rpx;
+  font-weight: 600;
+  letter-spacing: -0.5rpx;
   margin-bottom: 16rpx;
+  color: #0b0c0e;
 }
 
 .row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10rpx 0;
+  padding: 12rpx 0;
 }
 
 .muted {
-  color: #6b7280;
+  color: #8c877c;
   font-size: 24rpx;
 }
 
 .btn-primary {
-  background: #0f766e;
-  color: #fff;
-  border-radius: 14rpx;
+  background: #0b0c0e;
+  color: #f4f1ea;
+  border-radius: 16rpx;
   font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
   padding: 22rpx;
   text-align: center;
   margin-top: 16rpx;
+  box-shadow: 0 12rpx 24rpx rgba(11, 12, 14, 0.18);
 }
 
 .btn-outline {
-  background: #fff;
-  color: #0f766e;
-  border: 2rpx solid #99f6e4;
-  border-radius: 14rpx;
+  background: #fffdf9;
+  color: #0b0c0e;
+  border: 2rpx solid #ddd6c9;
+  border-radius: 16rpx;
   font-size: 28rpx;
+  font-weight: 500;
   padding: 20rpx;
   text-align: center;
   margin-top: 16rpx;
 }
 
 .input {
-  background: #f8fafc;
-  border: 2rpx solid #e2e8f0;
-  border-radius: 12rpx;
+  background: #fffdf9;
+  border: 2rpx solid #e2dcd0;
+  border-radius: 14rpx;
   padding: 18rpx;
   font-size: 28rpx;
+  color: #0b0c0e;
   margin-top: 10rpx;
 }
 
@@ -90,44 +102,45 @@ page {
   padding: 4rpx 14rpx;
   border-radius: 999rpx;
   font-size: 22rpx;
-  background: #e2e8f0;
-  color: #334155;
+  background: #f3efe6;
+  color: #4f4b43;
 }
 
-.tag-green { background: #dcfce7; color: #166534; }
-.tag-red { background: #fee2e2; color: #991b1b; }
-.tag-yellow { background: #fef3c7; color: #92400e; }
+.tag-green { background: #eef6f2; color: #2f6d4d; }
+.tag-red { background: #faeeec; color: #8f3d38; }
+.tag-yellow { background: #f9f0df; color: #7e5a2a; }
 
 .binding {
   margin-top: 8rpx;
   padding: 16rpx 18rpx;
-  border-radius: 12rpx;
-  background: #f0fdfa;
-  color: #0f766e;
+  border-radius: 14rpx;
+  background: #eef6f2;
+  color: #0e7c6b;
   font-size: 26rpx;
   font-weight: 600;
 }
 
 .binding-card {
-  background: linear-gradient(135deg, #f0fdfa, #ffffff);
-  border: 2rpx solid #ccfbf1;
+  background: linear-gradient(135deg, #fffdf9, #f7f4ee);
+  border: 2rpx solid #e6e0d5;
 }
 
 .binding-label {
-  color: #64748b;
+  color: #8c877c;
   font-size: 22rpx;
   margin-bottom: 4rpx;
 }
 
 .binding-name {
-  color: #0f172a;
+  color: #0b0c0e;
   font-size: 32rpx;
   font-weight: 700;
+  letter-spacing: -0.5rpx;
 }
 
 .logout-btn {
   margin-top: 8rpx;
-  color: #b91c1c;
-  border-color: #fecaca;
-  background: #fff7f7;
+  color: #9e3a34;
+  border-color: #ecd3cf;
+  background: #fdf6f5;
 }

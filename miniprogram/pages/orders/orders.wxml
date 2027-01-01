@@ -13,8 +13,8 @@
       <text class="muted">{{item.doneQty}} / {{item.planQty}}</text>
       <text class="muted">FPY {{item.fpy}}%</text>
     </view>
-    <view style="height:10rpx;background:#e5e7eb;border-radius:99rpx;overflow:hidden;margin-top:8rpx">
-      <view style="height:100%;background:#14b8a6;width:{{item.planQty > 0 ? (item.doneQty / item.planQty * 100) : 0}}%"></view>
+    <view style="height:10rpx;background:#e6e0d5;border-radius:99rpx;overflow:hidden;margin-top:8rpx">
+      <view style="height:100%;background:#0e7c6b;width:{{item.planQty > 0 ? (item.doneQty / item.planQty * 100) : 0}}%"></view>
     </view>
     <view wx:if="{{item.status === '生产中' && canReport && item.productionMode !== 'SCAN'}}" class="btn-primary" style="margin-top:14rpx" bindtap="reportOrder" data-id="{{item.id}}">工单报工</view>
     <view wx:if="{{item.productionMode === 'SCAN'}}" class="btn-primary" style="margin-top:14rpx" bindtap="goStation" data-id="{{item.id}}">去扫码过站</view>

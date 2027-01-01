@@ -312,7 +312,7 @@ onMounted(load)
 }
 
 .reset-title {
-  color: #0f172a;
+  color: #0b0c0e;
   font-weight: 700;
   font-size: 14px;
   margin-bottom: 6px;

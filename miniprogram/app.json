@@ -11,17 +11,17 @@
     "pages/me/me"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#0f172a",
+    "navigationBarBackgroundColor": "#0b0c0e",
     "navigationBarTextStyle": "white",
     "navigationBarTitleText": "SMT MES 现场端",
-    "backgroundColor": "#f4f6f9",
+    "backgroundColor": "#f4f1ea",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#6b7280",
-    "selectedColor": "#0f766e",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "color": "#8c877c",
+    "selectedColor": "#0e7c6b",
+    "backgroundColor": "#fffdf9",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",

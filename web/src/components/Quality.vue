@@ -250,7 +250,7 @@ const tooltipBase = {
   backgroundColor: 'rgba(15, 23, 42, 0.94)',
   borderWidth: 0,
   padding: [12, 14],
-  textStyle: { color: '#e2e8f0', fontSize: 12 },
+  textStyle: { color: '#e5dfd4', fontSize: 12 },
   extraCssText: 'border-radius:12px;box-shadow:0 18px 40px rgba(15,23,42,.22);'
 }
 
@@ -355,32 +355,32 @@ function renderCharts() {
         const index = params?.[0]?.dataIndex ?? 0
         const item = pareto[index] || {}
         return `<div style="font-weight:700;margin-bottom:6px">${item.name || ''}</div>
-          <div>缺陷数量：<b style="color:#5eead4">${item.value || 0}</b> 条</div>
-          <div>累计占比：<b style="color:#fbbf24">${cumulative[index] ?? 0}%</b></div>`
+          <div>缺陷数量：<b style="color:#a8e7da">${item.value || 0}</b> 条</div>
+          <div>累计占比：<b style="color:#d6a65a">${cumulative[index] ?? 0}%</b></div>`
       }
     },
     legend: {
       top: 0, left: 'center', icon: 'roundRect', itemWidth: 10, itemHeight: 10, itemGap: 20,
-      textStyle: { color: '#64748b', fontSize: 11 }
+      textStyle: { color: '#6e6a60', fontSize: 11 }
     },
     grid: { left: 12, right: 16, top: 50, bottom: 10, containLabel: true },
     xAxis: {
       type: 'category', data: pareto.map(x => x.name),
       axisTick: { show: false }, axisLine: { show: false },
-      axisLabel: { color: '#64748b', interval: 0, fontSize: 12, margin: 12 }
+      axisLabel: { color: '#6e6a60', interval: 0, fontSize: 12, margin: 12 }
     },
     yAxis: [
       {
         type: 'value', name: '数量', minInterval: 1,
-        nameTextStyle: { color: '#94a3b8', fontSize: 11, padding: [0, 0, 6, 0] },
-        axisLabel: { color: '#94a3b8' },
+        nameTextStyle: { color: '#8c877c', fontSize: 11, padding: [0, 0, 6, 0] },
+        axisLabel: { color: '#8c877c' },
         axisLine: { show: false }, axisTick: { show: false },
-        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } }
+        splitLine: { lineStyle: { color: '#efeae0', type: 'dashed' } }
       },
       {
         type: 'value', name: '累计%', min: 0, max: 100,
-        nameTextStyle: { color: '#94a3b8', fontSize: 11, padding: [0, 6, 6, 0] },
-        axisLabel: { color: '#94a3b8', formatter: '{value}%' },
+        nameTextStyle: { color: '#8c877c', fontSize: 11, padding: [0, 6, 6, 0] },
+        axisLabel: { color: '#8c877c', formatter: '{value}%' },
         axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false }
       }
     ],
@@ -390,13 +390,13 @@ function renderCharts() {
         itemStyle: {
           borderRadius: [12, 12, 2, 2],
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#0f766e' },
-            { offset: 0.55, color: '#14b8a6' },
+            { offset: 0, color: '#0b6b5d' },
+            { offset: 0.55, color: '#2a9383' },
             { offset: 1, color: '#a7f3d0' }
           ]),
           shadowBlur: 14, shadowColor: 'rgba(15, 118, 110, 0.22)', shadowOffsetY: 6
         },
-        label: { show: true, position: 'top', color: '#0f766e', fontSize: 12, fontWeight: 800, distance: 8 },
+        label: { show: true, position: 'top', color: '#0b6b5d', fontSize: 12, fontWeight: 800, distance: 8 },
         emphasis: { itemStyle: { shadowBlur: 22, shadowColor: 'rgba(15, 118, 110, 0.32)' } }
       },
       {
@@ -405,19 +405,19 @@ function renderCharts() {
         lineStyle: {
           width: 3,
           color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-            { offset: 0, color: '#f59e0b' },
-            { offset: 1, color: '#fbbf24' }
+            { offset: 0, color: '#c08a3e' },
+            { offset: 1, color: '#d6a65a' }
           ]),
           shadowBlur: 10, shadowColor: 'rgba(245, 158, 11, 0.25)'
         },
         itemStyle: {
-          color: '#f59e0b', borderColor: '#ffffff', borderWidth: 2,
+          color: '#c08a3e', borderColor: '#ffffff', borderWidth: 2,
           shadowBlur: 6, shadowColor: 'rgba(245, 158, 11, 0.45)'
         },
         markLine: {
           symbol: 'none', silent: true,
-          lineStyle: { type: 'dashed', color: '#cbd5e1', width: 1.2 },
-          label: { show: true, position: 'insideEndTop', formatter: '80%', color: '#94a3b8', fontSize: 10 },
+          lineStyle: { type: 'dashed', color: '#cfc8bb', width: 1.2 },
+          label: { show: true, position: 'insideEndTop', formatter: '80%', color: '#8c877c', fontSize: 10 },
           data: [{ yAxis: 80 }]
         }
       }
@@ -443,29 +443,29 @@ function renderCharts() {
         const index = params?.[0]?.dataIndex ?? 0
         const row = fpyRows[index] || {}
         return `<div style="font-weight:700;margin-bottom:6px">${row.orderNo || ''}</div>
-          <div>工单 FPY：<b style="color:#60a5fa">${Number(row.fpy || 0)}%</b></div>`
+          <div>工单 FPY：<b style="color:#8ba7c9">${Number(row.fpy || 0)}%</b></div>`
       }
     },
     grid: { left: 8, right: 54, top: 18, bottom: 10, containLabel: true },
     xAxis: {
       type: 'value', min: 0, max: 100,
-      axisLabel: { color: '#94a3b8', formatter: '{value}%' },
+      axisLabel: { color: '#8c877c', formatter: '{value}%' },
       axisLine: { show: false }, axisTick: { show: false },
-      splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } }
+      splitLine: { lineStyle: { color: '#efeae0', type: 'dashed' } }
     },
     yAxis: {
       type: 'category', inverse: true, data: fpyRows.map(x => x.orderNo),
       axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: '#334155', fontSize: 11, fontWeight: 600, margin: 14 }
+      axisLabel: { color: '#3a3832', fontSize: 11, fontWeight: 600, margin: 14 }
     },
     series: [{
       type: 'bar', data: fpyValues, barWidth: 18, showBackground: true,
-      backgroundStyle: { color: '#f1f5f9', borderRadius: 9 },
+      backgroundStyle: { color: '#f3efe6', borderRadius: 9 },
       itemStyle: {
         borderRadius: 9,
         color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-          { offset: 0, color: '#1d4ed8' },
-          { offset: 1, color: '#60a5fa' }
+          { offset: 0, color: '#3f5f8c' },
+          { offset: 1, color: '#8ba7c9' }
         ])
       },
       label: {
@@ -474,11 +474,11 @@ function renderCharts() {
           const value = Number(p.value || 0)
           return value > 0 ? `${Number(value.toFixed(2))}%` : '—'
         },
-        color: '#1d4ed8', fontSize: 12, fontWeight: 800
+        color: '#3f5f8c', fontSize: 12, fontWeight: 800
       },
       markLine: fpyAvg > 0 ? {
         symbol: 'none', silent: true,
-        lineStyle: { type: 'dashed', color: '#f59e0b', width: 1.2 },
+        lineStyle: { type: 'dashed', color: '#c08a3e', width: 1.2 },
         label: { show: false },
         data: [{ xAxis: Number(fpyAvg.toFixed(2)) }]
       } : undefined,
@@ -493,7 +493,7 @@ function renderCharts() {
       trigger: 'item',
       confine: true,
       formatter: () => `<div style="font-weight:700;margin-bottom:6px">检验合格率</div>
-        <div>合格 <b style="color:#2dd4bf">${data.value.inspectionPass || 0}</b> 条 · 不合格 <b style="color:#fb7185">${data.value.inspectionFail || 0}</b> 条</div>`
+        <div>合格 <b style="color:#7fd3c3">${data.value.inspectionPass || 0}</b> 条 · 不合格 <b style="color:#fb7185">${data.value.inspectionFail || 0}</b> 条</div>`
     },
     series: [{
       type: 'gauge',
@@ -503,13 +503,13 @@ function renderCharts() {
         show: true, width: 18, roundCap: true,
         itemStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 1, 1, [
-            { offset: 0, color: '#0f766e' },
-            { offset: 1, color: '#5eead4' }
+            { offset: 0, color: '#0b6b5d' },
+            { offset: 1, color: '#a8e7da' }
           ]),
           shadowBlur: 18, shadowColor: 'rgba(20, 184, 166, 0.28)'
         }
       },
-      axisLine: { lineStyle: { width: 18, color: [[1, '#eef2f6']] } },
+      axisLine: { lineStyle: { width: 18, color: [[1, '#efeae0']] } },
       pointer: { show: false },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -517,12 +517,12 @@ function renderCharts() {
       anchor: { show: false },
       title: {
         show: true, offsetCenter: [0, '36%'],
-        color: '#94a3b8', fontSize: 12
+        color: '#8c877c', fontSize: 12
       },
       detail: {
         valueAnimation: true, offsetCenter: [0, '0%'],
         formatter: (value) => `${Math.round(Number(value || 0))}%`,
-        color: '#0f766e', fontSize: 32, fontWeight: 800
+        color: '#0b6b5d', fontSize: 32, fontWeight: 800
       },
       data: [{ value: Number(data.value.passRate || 0), name: '检验合格率' }]
     }]
@@ -545,7 +545,7 @@ function renderCharts() {
         const value = Number(point.value || 0)
         const inSpec = value >= lsl && value <= usl
         return `<div style="font-weight:700;margin-bottom:6px">${point.axisValue || ''}</div>
-          <div>峰值温度：<b style="color:#fbbf24">${value}℃</b></div>
+          <div>峰值温度：<b style="color:#d6a65a">${value}℃</b></div>
           <div>${inSpec ? '规格内' : '超出规格'}</div>`
       }
     },
@@ -554,14 +554,14 @@ function renderCharts() {
       type: 'category', boundaryGap: false,
       data: params.map(p => (p.recordTime || '').slice(11, 16)),
       axisTick: { show: false }, axisLine: { show: false },
-      axisLabel: { color: '#94a3b8', fontSize: 10, margin: 10 }
+      axisLabel: { color: '#8c877c', fontSize: 10, margin: 10 }
     },
     yAxis: {
       type: 'value', name: '℃', min: 235, max: 255,
-      nameTextStyle: { color: '#94a3b8', fontSize: 11 },
-      axisLabel: { color: '#94a3b8' },
+      nameTextStyle: { color: '#8c877c', fontSize: 11 },
+      axisLabel: { color: '#8c877c' },
       axisLine: { show: false }, axisTick: { show: false },
-      splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } }
+      splitLine: { lineStyle: { color: '#efeae0', type: 'dashed' } }
     },
     series: [{
       type: 'line', data: temperatures, smooth: 0.25,
@@ -569,12 +569,12 @@ function renderCharts() {
       lineStyle: {
         width: 3.5,
         color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-          { offset: 0, color: '#f59e0b' },
-          { offset: 1, color: '#f97316' }
+          { offset: 0, color: '#c08a3e' },
+          { offset: 1, color: '#c07a4a' }
         ]),
         shadowBlur: 12, shadowColor: 'rgba(245, 158, 11, 0.28)'
       },
-      itemStyle: { color: '#f59e0b', borderColor: '#ffffff', borderWidth: 2 },
+      itemStyle: { color: '#c08a3e', borderColor: '#ffffff', borderWidth: 2 },
       areaStyle: {
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
           { offset: 0, color: 'rgba(245, 158, 11, 0.26)' },
@@ -630,7 +630,7 @@ onBeforeUnmount(() => {
 }
 
 .quality-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #fffdf9 100%);
 }
 
 .quality-card :deep(.el-card__header) {
@@ -644,13 +644,13 @@ onBeforeUnmount(() => {
   gap: 8px 18px;
   margin-top: 2px;
   padding-top: 10px;
-  border-top: 1px dashed #eef2f6;
-  color: #94a3b8;
+  border-top: 1px dashed #efeae0;
+  color: #8c877c;
   font-size: 12px;
 }
 
 .chart-foot b {
-  color: #334155;
+  color: #3a3832;
   font-weight: 700;
 }
 
@@ -679,9 +679,9 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 12px;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #eef2f6;
-  border-left: 3px solid #14b8a6;
+  background: #f8f5ef;
+  border: 1px solid #efeae0;
+  border-left: 3px solid #2a9383;
 }
 
 .ring-side-item.bad {
@@ -692,7 +692,7 @@ onBeforeUnmount(() => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #14b8a6;
+  background: #2a9383;
   box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12);
   flex: none;
 }
@@ -703,12 +703,12 @@ onBeforeUnmount(() => {
 }
 
 .ring-side-label {
-  color: #64748b;
+  color: #6e6a60;
   font-size: 11px;
 }
 
 .ring-side-value {
-  color: #0f172a;
+  color: #0b0c0e;
   font-size: 22px;
   font-weight: 800;
   line-height: 1.2;
@@ -717,7 +717,7 @@ onBeforeUnmount(() => {
 
 .ring-side-value span {
   margin-left: 3px;
-  color: #94a3b8;
+  color: #8c877c;
   font-size: 11px;
   font-weight: 500;
 }

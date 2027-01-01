@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .trace-search {
-  border-top: 3px solid #14b8a6;
+  border-top: 3px solid #2a9383;
 }
 
 .trace-search-recall {
@@ -292,10 +292,10 @@ onBeforeUnmount(() => {
   height: 24px;
   border-radius: 7px;
   margin-right: 6px;
-  background: #f0fdfa;
-  color: #0f766e;
+  background: #eef6f2;
+  color: #0b6b5d;
   font-weight: 700;
-  border: 1px solid #ccfbf1;
+  border: 1px solid #dff3ee;
 }
 
 .trace-search-recall .trace-icon {
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
 }
 
 .trace-result {
-  border-top: 3px solid #99f6e4;
+  border-top: 3px solid #bfeee3;
 }
 
 .trace-recall {
@@ -326,17 +326,17 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #eef2f6;
+  background: #f8f5ef;
+  border: 1px solid #efeae0;
 }
 
 .trace-chip span {
-  color: #94a3b8;
+  color: #8c877c;
   font-size: 12px;
 }
 
 .trace-chip b {
-  color: #0f172a;
+  color: #0b0c0e;
   font-size: 14px;
 }
 </style>

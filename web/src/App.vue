@@ -2,41 +2,50 @@
   <Login v-if="!isLoggedIn" />
   <template v-else>
     <DigitalTwin v-if="active === 'twin'" @back="active = 'dashboard'" />
-    <el-container v-else class="app-shell">
-      <el-aside width="220px" class="side">
+    <div v-else class="app-shell">
+      <aside class="side">
         <div class="brand">
           <div class="brand-mark">S</div>
-          <div>
+          <div class="brand-text">
             <div class="brand-title">SMT MES</div>
             <div class="brand-sub">质量追溯平台</div>
           </div>
         </div>
-        <el-menu
-          :default-active="active"
-          class="menu"
-          background-color="#0f172a"
-          text-color="#cbd5e1"
-          active-text-color="#5eead4"
-          @select="active = $event"
-        >
-          <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
-            <span class="mi">{{ item.icon }}</span> {{ item.label }}
-          </el-menu-item>
-        </el-menu>
-        <div class="side-foot">
-          <div class="dot"></div>
-          <span>演示数据 · 本地部署</span>
-        </div>
-      </el-aside>
 
-      <el-container>
-        <el-header class="topbar">
-          <div>
+        <div class="menu-label">WORKSPACE</div>
+        <nav class="menu" aria-label="主导航">
+          <button
+            v-for="item in menuItems"
+            :key="item.index"
+            type="button"
+            class="menu-item"
+            :class="{ active: active === item.index }"
+            :aria-current="active === item.index ? 'page' : undefined"
+            @click="active = item.index"
+          >
+            <span class="mi">{{ item.icon }}</span>
+            <span class="menu-text">{{ item.label }}</span>
+          </button>
+        </nav>
+
+        <div class="side-foot">
+          <span class="dot"></span>
+          <div class="side-foot-text">
+            <span class="side-foot-title">本地演示环境</span>
+            <span class="side-foot-sub">MES DEMO · v1.0</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <div class="topbar-left">
+            <div class="crumb"><span>SMT MES</span><i>/</i><span>工作台</span></div>
             <div class="top-title">PCBA 电子装配车间 MES 质量追溯与质量分析平台</div>
-            <div class="top-sub">SMT 产线 · 一物一码 · 工艺/质量/追溯/绩效一体化</div>
+            <div class="top-sub">SMT 产线 · 一物一码 · 工艺 / 质量 / 追溯 / 绩效一体化</div>
           </div>
           <div class="top-right">
-            <el-tag type="success" effect="plain">MES 演示中</el-tag>
+            <span class="demo-pill"><i></i>MES 演示中</span>
             <span class="top-date">{{ today }}</span>
             <div class="user-box">
               <div class="user-avatar">{{ initials }}</div>
@@ -44,17 +53,17 @@
                 <div class="user-name">{{ authState.user?.displayName || authState.user?.username }}</div>
                 <div class="user-role">{{ roleText }}{{ authState.user?.workerNo ? ' · ' + authState.user.workerNo : '' }}</div>
               </div>
-              <el-button link type="danger" @click="logout">退出</el-button>
+              <button type="button" class="logout-btn" @click="logout">退出</button>
             </div>
           </div>
-        </el-header>
-        <el-main class="main">
+        </header>
+        <main class="main">
           <keep-alive>
             <component :is="currentPage" />
           </keep-alive>
-        </el-main>
-      </el-container>
-    </el-container>
+        </main>
+      </div>
+    </div>
   </template>
 </template>
 
@@ -153,123 +162,277 @@ onMounted(async () => {
 
 <style scoped>
 .app-shell {
+  display: flex;
   min-height: 100vh;
+  background: var(--paper, #f4f1ea);
+  color: var(--ink, #0b0c0e);
 }
 
 .side {
-  background: #0f172a;
-  color: #e2e8f0;
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: 236px;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  color: var(--ivory, #f4f1ea);
+  background:
+    radial-gradient(360px 280px at 20% 0%, rgba(46, 118, 108, 0.28), transparent 70%),
+    linear-gradient(180deg, #070a0f 0%, #0a0c11 55%, #06080c 100%);
+  border-right: 1px solid rgba(244, 241, 234, 0.06);
 }
 
 .brand {
-  height: 72px;
+  flex: none;
+  height: 86px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 18px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  gap: 11px;
+  padding: 0 22px;
+  border-bottom: 1px solid rgba(244, 241, 234, 0.07);
 }
 
 .brand-mark {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #14b8a6, #0f766e);
-  color: #fff;
   display: grid;
   place-items: center;
-  font-weight: 800;
+  background: var(--ivory, #f4f1ea);
+  color: var(--ink, #0b0c0e);
+  font-family: var(--mark, "Bahnschrift", "Noto Sans SC", sans-serif);
   font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .brand-title {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
+  color: var(--ivory, #f4f1ea);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
 }
 
 .brand-sub {
-  color: #94a3b8;
-  font-size: 11px;
-  margin-top: 2px;
+  margin-top: 3px;
+  color: rgba(244, 241, 234, 0.4);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.menu-label {
+  flex: none;
+  padding: 22px 26px 10px;
+  color: rgba(244, 241, 234, 0.32);
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.24em;
 }
 
 .menu {
-  border-right: none;
   flex: 1;
-  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
-.menu .el-menu-item {
-  height: 44px;
-  line-height: 44px;
-  margin: 3px 10px;
-  border-radius: 8px;
+.menu::-webkit-scrollbar {
+  display: none;
 }
 
-.menu .el-menu-item.is-active {
-  background: rgba(20, 184, 166, 0.14);
+.menu-item {
+  flex: none;
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(244, 241, 234, 0.62);
+  font-family: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.22s ease, color 0.22s ease;
+}
+
+.menu-item:hover {
+  background: rgba(244, 241, 234, 0.06);
+  color: var(--ivory, #f4f1ea);
+}
+
+.menu-item.active {
+  background: var(--ivory, #f4f1ea);
+  color: var(--ink, #0b0c0e);
+  font-weight: 600;
+  box-shadow: 0 18px 34px -20px rgba(0, 0, 0, 0.85);
 }
 
 .mi {
-  display: inline-block;
-  width: 22px;
-  color: #5eead4;
+  flex: none;
+  width: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(168, 231, 218, 0.75);
+  font-size: 12px;
+  transition: color 0.22s ease;
+}
+
+.menu-item.active .mi {
+  color: var(--brand, #0e7c6b);
+}
+
+.menu-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .side-foot {
-  padding: 14px 18px;
-  border-top: 1px solid rgba(148, 163, 184, 0.15);
-  color: #94a3b8;
-  font-size: 11px;
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
+  padding: 16px 22px 20px;
+  border-top: 1px solid rgba(244, 241, 234, 0.07);
 }
 
 .dot {
-  width: 7px;
-  height: 7px;
+  flex: none;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+  background: var(--accent-bright, #a8e7da);
+  box-shadow: 0 0 0 4px rgba(168, 231, 218, 0.12);
+}
+
+.side-foot-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side-foot-title {
+  color: rgba(244, 241, 234, 0.55);
+  font-size: 10.5px;
+}
+
+.side-foot-sub {
+  color: rgba(244, 241, 234, 0.28);
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .topbar {
-  height: 72px;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 84px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
   gap: 18px;
+  padding: 14px 30px;
+  background: rgba(249, 246, 240, 0.92);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--line, #e6e0d5);
+}
+
+.topbar-left {
+  min-width: 0;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-2, #8c877c);
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.crumb i {
+  font-style: normal;
+  opacity: 0.4;
 }
 
 .top-title {
-  font-size: 17px;
-  font-weight: 800;
-  color: #172033;
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--ink, #0b0c0e);
+  font-family: var(--display, "Noto Sans SC", sans-serif);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .top-sub {
   margin-top: 4px;
-  color: #6b7280;
-  font-size: 12px;
+  color: var(--muted, #6e6a60);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
 }
 
 .top-right {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 14px;
-  flex: none;
+}
+
+.demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line, #e6e0d5);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--muted, #6e6a60);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.demo-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand, #0e7c6b);
 }
 
 .top-date {
-  color: #6b7280;
-  font-size: 12px;
+  color: var(--muted-2, #8c877c);
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 .user-box {
@@ -277,19 +440,21 @@ onMounted(async () => {
   align-items: center;
   gap: 9px;
   padding-left: 14px;
-  border-left: 1px solid #e5e7eb;
+  border-left: 1px solid var(--line, #e6e0d5);
 }
 
 .user-avatar {
+  flex: none;
   width: 34px;
   height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: 14px;
-  background: linear-gradient(135deg, #14b8a6, #0f766e);
+  background: var(--ink, #0b0c0e);
+  color: var(--ivory, #f4f1ea);
+  font-family: var(--mark, "Bahnschrift", "Noto Sans SC", sans-serif);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .user-meta {
@@ -297,21 +462,40 @@ onMounted(async () => {
 }
 
 .user-name {
-  color: #172033;
-  font-size: 13px;
-  font-weight: 700;
+  color: var(--ink, #0b0c0e);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .user-role {
-  color: #94a3b8;
-  font-size: 11px;
   margin-top: 2px;
+  color: var(--muted-2, #8c877c);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.logout-btn {
+  margin-left: 4px;
+  padding: 4px 0;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--muted, #6e6a60);
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.logout-btn:hover {
+  color: var(--ink, #0b0c0e);
+  border-color: var(--ink, #0b0c0e);
 }
 
 .main {
-  padding: 0;
-  background: #f4f6f9;
-  overflow: auto;
+  flex: 1;
+  min-width: 0;
+  background: var(--paper, #f4f1ea);
 }
 
 @media (max-width: 1250px) {
@@ -320,6 +504,56 @@ onMounted(async () => {
   }
 
   .user-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .side {
+    width: 78px;
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .brand-text,
+  .menu-label,
+  .side-foot-text,
+  .menu-text {
+    display: none;
+  }
+
+  .menu {
+    padding: 12px 10px;
+  }
+
+  .menu-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .side-foot {
+    justify-content: center;
+    padding: 16px 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    min-height: 68px;
+    padding: 10px 16px;
+  }
+
+  .top-title {
+    margin-top: 0;
+    font-size: 13px;
+  }
+
+  .top-sub,
+  .crumb,
+  .demo-pill {
     display: none;
   }
 }

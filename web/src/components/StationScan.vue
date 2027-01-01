@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
 .station-progress-text {
   display: inline-block;
   margin-top: 3px;
-  color: #64748b;
+  color: #6e6a60;
   font-size: 11px;
 }
 

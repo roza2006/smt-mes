@@ -309,9 +309,9 @@ function percent(row) {
 
 function progressColor(row) {
   const p = percent(row)
-  if (p >= 80) return '#14b8a6'
-  if (p >= 50) return '#3b82f6'
-  return '#f59e0b'
+  if (p >= 80) return '#2a9383'
+  if (p >= 50) return '#5b7fa8'
+  return '#c08a3e'
 }
 
 function fpyClass(value) {
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .wo-qty {
   font-weight: 700;
-  color: #334155;
+  color: #3a3832;
   font-variant-numeric: tabular-nums;
 }
 
@@ -541,7 +541,7 @@ onBeforeUnmount(() => {
 .wo-progress-text {
   width: 42px;
   text-align: right;
-  color: #64748b;
+  color: #6e6a60;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -563,14 +563,14 @@ onBeforeUnmount(() => {
   padding: 14px 16px;
   margin-bottom: 14px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f0fdfa, #f8fafc);
-  border: 1px solid #ccfbf1;
+  background: linear-gradient(135deg, #eef6f2, #f8f5ef);
+  border: 1px solid #dff3ee;
 }
 
 .wo-detail-product {
   font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: #0b0c0e;
 }
 
 .wo-detail-progress {
@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
 
 .wo-detail-progress-text {
   margin-top: 6px;
-  color: #64748b;
+  color: #6e6a60;
   font-size: 12px;
 }
 
@@ -587,8 +587,8 @@ onBeforeUnmount(() => {
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 12px;
-  border: 1px solid #99f6e4;
-  background: linear-gradient(135deg, #f0fdfa, #f8fafc);
+  border: 1px solid #bfeee3;
+  background: linear-gradient(135deg, #eef6f2, #f8f5ef);
 }
 
 .wo-report-head {
@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
 }
 
 .wo-report-title {
-  color: #0f172a;
+  color: #0b0c0e;
   font-weight: 700;
   font-size: 14px;
 }
@@ -645,7 +645,7 @@ onBeforeUnmount(() => {
 .wo-form-tip {
   width: 100%;
   margin-top: 6px;
-  color: #94a3b8;
+  color: #8c877c;
   font-size: 11px;
   line-height: 1.5;
 }

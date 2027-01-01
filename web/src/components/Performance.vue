@@ -200,7 +200,7 @@ function hasOutput(row) {
 function fpyColor(value) {
   const n = Number(value)
   if (n >= 98) return '#16a34a'
-  if (n >= 95) return '#f59e0b'
+  if (n >= 95) return '#c08a3e'
   return '#ef4444'
 }
 
@@ -247,27 +247,27 @@ function render() {
     },
     legend: {
       top: 0, right: 4, itemWidth: 14, itemHeight: 8,
-      textStyle: { color: '#64748b', fontSize: 12 }
+      textStyle: { color: '#6e6a60', fontSize: 12 }
     },
     grid: { left: 10, right: 14, top: 46, bottom: 6, containLabel: true },
     xAxis: {
       type: 'category', data: names,
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#e2e8f0' } },
-      axisLabel: { color: '#64748b', fontSize: 12 }
+      axisLine: { lineStyle: { color: '#e5dfd4' } },
+      axisLabel: { color: '#6e6a60', fontSize: 12 }
     },
     yAxis: [
       {
         type: 'value', name: '产量',
-        nameTextStyle: { color: '#94a3b8', padding: [0, 0, 0, -28] },
-        axisLabel: { color: '#94a3b8' },
+        nameTextStyle: { color: '#8c877c', padding: [0, 0, 0, -28] },
+        axisLabel: { color: '#8c877c' },
         axisLine: { show: false }, axisTick: { show: false },
-        splitLine: { lineStyle: { color: '#eef2f6', type: 'dashed' } }
+        splitLine: { lineStyle: { color: '#efeae0', type: 'dashed' } }
       },
       {
         type: 'value', name: 'FPY(%)', min: fpyMin, max: 100, position: 'right',
-        nameTextStyle: { color: '#94a3b8', padding: [0, -20, 0, 0] },
-        axisLabel: { color: '#94a3b8', formatter: '{value}%' },
+        nameTextStyle: { color: '#8c877c', padding: [0, -20, 0, 0] },
+        axisLabel: { color: '#8c877c', formatter: '{value}%' },
         axisLine: { show: false }, axisTick: { show: false },
         splitLine: { show: false }
       }
@@ -278,18 +278,18 @@ function render() {
         itemStyle: {
           borderRadius: [8, 8, 0, 0],
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#3b82f6' },
-            { offset: 1, color: '#bfdbfe' }
+            { offset: 0, color: '#5b7fa8' },
+            { offset: 1, color: '#d6e2f0' }
           ])
         },
-        label: { show: true, position: 'top', color: '#1d4ed8', fontWeight: 700, fontSize: 11 }
+        label: { show: true, position: 'top', color: '#3f5f8c', fontWeight: 700, fontSize: 11 }
       },
       {
         name: 'FPY', type: 'line', yAxisIndex: 1, data: fpy,
         smooth: true, connectNulls: false,
         symbol: 'circle', symbolSize: 8,
-        lineStyle: { width: 3, color: '#14b8a6' },
-        itemStyle: { color: '#14b8a6', borderColor: '#fff', borderWidth: 2 },
+        lineStyle: { width: 3, color: '#2a9383' },
+        itemStyle: { color: '#2a9383', borderColor: '#fff', borderWidth: 2 },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
             { offset: 0, color: 'rgba(20,184,166,0.16)' },
@@ -380,33 +380,33 @@ onBeforeUnmount(() => {
   flex: none;
 }
 
-.dot-blue { background: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12); }
-.dot-teal { background: #14b8a6; box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12); }
-.dot-amber { background: #f59e0b; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.12); }
+.dot-blue { background: #5b7fa8; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12); }
+.dot-teal { background: #2a9383; box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12); }
+.dot-amber { background: #c08a3e; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.12); }
 
 .info-title {
   font-weight: 700;
   font-size: 13px;
-  color: #1e293b;
+  color: #1b1d22;
 }
 
 .info-desc {
   margin-top: 2px;
-  color: #64748b;
+  color: #6e6a60;
   font-size: 12px;
   line-height: 1.6;
 }
 
 .shift-brief {
   padding-top: 12px;
-  border-top: 1px dashed #e2e8f0;
+  border-top: 1px dashed #e5dfd4;
 }
 
 .shift-brief-title {
   margin-bottom: 8px;
   font-size: 12px;
   font-weight: 700;
-  color: #334155;
+  color: #3a3832;
 }
 
 .shift-row {
@@ -414,27 +414,27 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   padding: 4px 0;
-  color: #64748b;
+  color: #6e6a60;
   font-size: 12px;
 }
 
 .shift-row b {
-  color: #1e293b;
+  color: #1b1d22;
 }
 
 .info-quote {
   margin-top: 2px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f0fdfa;
-  border: 1px solid #ccfbf1;
-  color: #0f766e;
+  background: #eef6f2;
+  border: 1px solid #dff3ee;
+  color: #0b6b5d;
   font-size: 12px;
   line-height: 1.6;
 }
 
 .info-note {
-  color: #94a3b8;
+  color: #8c877c;
   font-size: 11px;
   line-height: 1.6;
 }
@@ -444,7 +444,7 @@ onBeforeUnmount(() => {
 }
 
 .perf-table-meta {
-  color: #94a3b8;
+  color: #8c877c;
   font-size: 12px;
   font-weight: 400;
 }

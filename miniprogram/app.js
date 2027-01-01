@@ -1,6 +1,16 @@
-// 真机调试：手机和电脑需在同一 Wi-Fi，IP 用电脑当前局域网 IPv4（本机为 10.162.119.175，换网络后需更新）
+const { devApiBase, lanApiBase } = require('./config')
+
+// 开发者工具模拟器走电脑本机；真机调试走 config.js 里配置的局域网地址。
+function resolveApiBase() {
+  try {
+    const info = wx.getSystemInfoSync()
+    if (info.platform === 'devtools') return devApiBase
+  } catch (e) {}
+  return lanApiBase
+}
+
 App({
   globalData: {
-    apiBase: 'http://10.162.119.175:8090/api'
+    apiBase: resolveApiBase()
   }
 })

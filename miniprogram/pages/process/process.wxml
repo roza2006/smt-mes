@@ -17,8 +17,8 @@
     <view class="muted" style="margin-top:18rpx">操作员（当前登录员工）</view>
     <view class="binding">{{operator}}</view>
     <view class="btn-primary" bindtap="checkMaterial">核对料盘</view>
-    <view wx:if="{{materialResult}}" class="card" style="margin-top:18rpx;background:{{materialResult.passed ? '#ecfdf5' : '#fef2f2'}}">
-      <view style="font-weight:700;color:{{materialResult.passed ? '#166534' : '#991b1b'}}">{{materialResult.message}}</view>
+    <view wx:if="{{materialResult}}" class="card" style="margin-top:18rpx;background:{{materialResult.passed ? '#eef6f2' : '#faeeec'}}">
+      <view style="font-weight:700;color:{{materialResult.passed ? '#2f6d4d' : '#8f3d38'}}">{{materialResult.message}}</view>
       <view class="muted" style="margin-top:8rpx">应配：{{materialResult.expectedBatch}} · 实际：{{materialResult.actualBatch}}</view>
     </view>
   </view>

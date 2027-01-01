@@ -140,9 +140,9 @@ function percent(row) {
 
 function progressColor(row) {
   const p = percent(row)
-  if (p >= 80) return '#14b8a6'
-  if (p >= 50) return '#3b82f6'
-  return '#f59e0b'
+  if (p >= 80) return '#2a9383'
+  if (p >= 50) return '#5b7fa8'
+  return '#c08a3e'
 }
 
 function statusType(s) {

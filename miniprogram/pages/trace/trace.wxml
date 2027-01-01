@@ -35,7 +35,7 @@
 
     <view class="card">
       <view class="card-title">追溯时间线</view>
-      <view wx:for="{{result.events}}" wx:key="id" style="padding:12rpx 0;border-bottom:1rpx solid #f1f5f9">
+      <view wx:for="{{result.events}}" wx:key="id" style="padding:12rpx 0;border-bottom:1rpx solid #efeae0">
         <view class="row">
           <text style="font-weight:700">{{item.eventName}}</text>
           <text class="tag {{item.result === '合格' ? 'tag-green' : item.result === '不合格' ? 'tag-red' : 'tag-yellow'}}">{{item.result}}</text>
@@ -55,7 +55,7 @@
 
     <view class="card" wx:if="{{result.defects.length}}">
       <view class="card-title">缺陷 / 返修</view>
-      <view wx:for="{{result.defects}}" wx:key="id" style="padding:10rpx 0;border-bottom:1rpx solid #f1f5f9">
+      <view wx:for="{{result.defects}}" wx:key="id" style="padding:10rpx 0;border-bottom:1rpx solid #efeae0">
         <view class="row">
           <text>{{item.defectType}} · {{item.position}}</text>
           <text class="tag {{item.status === '已关闭' ? 'tag-green' : item.status === '待处理' ? 'tag-red' : 'tag-yellow'}}">{{item.status}}</text>

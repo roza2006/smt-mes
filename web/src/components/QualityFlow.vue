@@ -361,18 +361,18 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
-  border: 1px solid #eef2f6;
+  background: linear-gradient(180deg, #ffffff 0%, #fffdf9 100%);
+  border: 1px solid #efeae0;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 }
 
 .context-item span {
-  color: #94a3b8;
+  color: #8c877c;
   font-size: 12px;
 }
 
 .context-item b {
-  color: #0f172a;
+  color: #0b0c0e;
   font-size: 15px;
   font-weight: 700;
   word-break: break-all;
@@ -394,18 +394,18 @@ onBeforeUnmount(() => {
 
 .flow-tabs :deep(.el-tabs__nav-wrap::after) {
   height: 2px;
-  background: #e2e8f0;
+  background: #e5dfd4;
 }
 
 .flow-card {
-  border-top: 3px solid #99f6e4;
+  border-top: 3px solid #bfeee3;
 }
 
 .flow-user {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  color: #0f172a;
+  color: #0b0c0e;
   font-weight: 600;
 }
 

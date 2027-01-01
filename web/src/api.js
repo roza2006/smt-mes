@@ -47,25 +47,59 @@ export const getMaterials = () => api.get('/materials')
 export const getMaterialSetups = () => api.get('/material-setups')
 export const getWorkers = () => api.get('/workers')
 
-// 订阅后端 SSE 实时事件；返回取消订阅函数
+// 订阅后端 SSE 实时事件；返回取消订阅函数。
+// 整个应用共用一条 EventSource：页面被 keep-alive 缓存时不会累积多条长连接，
+// 避免浏览器同域连接数被占满导致后续页面接口请求排队。
+let sharedSource = null
+let sharedToken = ''
+const listeners = new Set()
+
+function handleSharedEvent(event) {
+  let payload
+  try {
+    payload = JSON.parse(event.data)
+  } catch (e) {
+    return
+  }
+  for (const listener of [...listeners]) {
+    try {
+      listener(payload)
+    } catch (e) {
+      // 单个页面刷新失败不影响其他订阅者
+    }
+  }
+}
+
+function closeSharedSource() {
+  if (sharedSource) {
+    sharedSource.removeEventListener('update', handleSharedEvent)
+    sharedSource.close()
+    sharedSource = null
+  }
+  sharedToken = ''
+}
+
+function ensureSharedSource() {
+  if (typeof window === 'undefined') return null
+  if (sharedSource && sharedToken === authState.token) return sharedSource
+  closeSharedSource()
+  sharedToken = authState.token
+  const token = sharedToken
+  sharedSource = new EventSource(token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events')
+  sharedSource.addEventListener('update', handleSharedEvent)
+  return sharedSource
+}
+
 export function subscribeUpdates(onMessage) {
   // 自动化截图/测试时可用 ?nosse=1 关闭长连接，避免无头浏览器一直等待
   if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('nosse')) {
     return () => {}
   }
-  const token = authState.token
-  const source = new EventSource(token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events')
-  const handler = (event) => {
-    try {
-      onMessage(JSON.parse(event.data))
-    } catch (e) {
-      // 忽略格式异常的事件
-    }
-  }
-  source.addEventListener('update', handler)
+  listeners.add(onMessage)
+  ensureSharedSource()
   return () => {
-    source.removeEventListener('update', handler)
-    source.close()
+    listeners.delete(onMessage)
+    if (listeners.size === 0) closeSharedSource()
   }
 }
 
